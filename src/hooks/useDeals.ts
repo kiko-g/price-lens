@@ -40,10 +40,10 @@ export function generateDealsQueryKey(params: DealsQueryParams): readonly unknow
   return ["deals", params.page, params.limit ?? DEFAULT_DEALS_PAGE_LIMIT, params.origin ?? "all"] as const
 }
 
-export async function fetchDeals(params: DealsQueryParams): Promise<DealsQueryResult> {
+export async function fetchDeals(params: DealsQueryParams, signal?: AbortSignal): Promise<DealsQueryResult> {
   const searchParams = paramsToSearchParams(params)
   try {
-    const response = await axios.get("/api/deals", { params: searchParams })
+    const response = await axios.get("/api/deals", { params: searchParams, signal })
 
     if (response.status !== 200) {
       throw new Error("Failed to fetch deals")
@@ -83,11 +83,10 @@ export function useDeals(params: DealsQueryParams, options: UseDealsOptions = {}
 
   const query = useQuery({
     queryKey,
-    queryFn: () => fetchDeals(params),
+    queryFn: ({ signal }) => fetchDeals(params, signal),
     enabled,
     staleTime,
     refetchOnWindowFocus,
-    refetchOnReconnect: false,
     placeholderData: keepPreviousData,
   })
 

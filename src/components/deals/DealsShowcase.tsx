@@ -1,5 +1,6 @@
 "use client"
 
+import { rememberCatalogPage, useSaveCatalogPage } from "@/hooks/useSaveCatalogPage"
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { useSearchParams, usePathname, useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
@@ -125,16 +126,23 @@ export function DealsShowcase() {
   })
 
   const [mobileExtraProducts, setMobileExtraProducts] = useState<StoreProductWithMeta[]>([])
+  useSaveCatalogPage(products)
   const [mobilePage, setMobilePage] = useState(1)
+  const [pageFailed, setPageFailed] = useState(false)
+  const pageRequest = useRef<AbortController | null>(null)
+  const tCommon = useTranslations("common")
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [mobileHasMore, setMobileHasMore] = useState(true)
   const [showLoadingMoreUi, setShowLoadingMoreUi] = useState(false)
   const sentinelRef = useRef<HTMLDivElement>(null)
 
   const filterIdentity = useMemo(() => JSON.stringify({ origin: originId ?? "all" }), [originId])
+  useEffect(() => () => pageRequest.current?.abort(), [filterIdentity])
+
   const prevFilterIdentity = useRef(filterIdentity)
   useEffect(() => {
     if (prevFilterIdentity.current !== filterIdentity) {
+      setPageFailed(false)
       setMobileExtraProducts([])
       setMobilePage(1)
       setMobileHasMore(true)
@@ -160,21 +168,32 @@ export function DealsShowcase() {
   const displayProducts = isDesktop ? products : [...products, ...mobileExtraProducts]
 
   const handleLoadMore = useCallback(async () => {
-    if (isLoadingMore || !mobileHasMore) return
+    if (pageRequest.current || !mobileHasMore) return
+    const controller = new AbortController()
+    pageRequest.current = controller
+    setPageFailed(false)
     const nextPage = mobilePage + 1
     setIsLoadingMore(true)
     try {
-      const result = await fetchDeals({ page: nextPage, limit: LIMIT, origin: originId })
+      const result = await fetchDeals({ page: nextPage, limit: LIMIT, origin: originId }, controller.signal)
+      if (controller.signal.aborted) return
       setMobileExtraProducts((prev) => [...prev, ...result.data])
+      rememberCatalogPage(result.data)
       setMobilePage(nextPage)
       setMobileHasMore(result.pagination.hasNextPage)
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        console.warn("[catalog] Next page failed", error)
+        setPageFailed(true)
+      }
     } finally {
+      pageRequest.current = null
       setIsLoadingMore(false)
     }
-  }, [isLoadingMore, mobileHasMore, mobilePage, originId])
+  }, [mobileHasMore, mobilePage, originId])
 
   useEffect(() => {
-    if (isDesktop || !mobileHasMore) return
+    if (isDesktop || !mobileHasMore || pageFailed || isFetching) return
     const sentinel = sentinelRef.current
     if (!sentinel) return
     const observer = new IntersectionObserver(
@@ -187,7 +206,7 @@ export function DealsShowcase() {
     )
     observer.observe(sentinel)
     return () => observer.disconnect()
-  }, [isDesktop, mobileHasMore, isLoadingMore, isLoading, handleLoadMore])
+  }, [isDesktop, mobileHasMore, pageFailed, isFetching, isLoadingMore, isLoading, handleLoadMore])
 
   const navigateUrl = useCallback(
     (updates: { page?: number; origin?: number | null }) => {
@@ -325,7 +344,7 @@ export function DealsShowcase() {
         </div>
       ) : !isError && displayProducts.length === 0 ? (
         <EmptyDeals />
-      ) : !isError ? (
+      ) : hasResults ? (
         <>
           <div className="text-muted-foreground mb-4 hidden w-full items-center justify-between text-sm lg:flex">
             <span>{tPag("showingRange", { from: showingFrom, to: showingTo })}</span>
@@ -341,15 +360,14 @@ export function DealsShowcase() {
 
           <div className="relative">
             {showOverlay && (
-              <div className="bg-background/50 absolute inset-0 z-10 flex items-start justify-center pt-16 backdrop-blur-[1px]">
-                <Loader2Icon className="text-muted-foreground size-8 animate-spin" aria-hidden />
+              <div role="status" className="pointer-events-none absolute inset-x-0 top-0 z-10 h-1 overflow-hidden">
+                <span className="sr-only">{t("states.loading")}</span>
+                <div className="bg-primary h-full w-1/3 motion-safe:animate-[progressSlide_1s_ease-in-out_infinite]" />
               </div>
             )}
-            <ProductGridWrapper className={cn("w-full", showOverlay && "pointer-events-none opacity-60")}>
+            <ProductGridWrapper className="w-full">
               {displayProducts.flatMap((product, idx) => {
-                const nodes: ReactNode[] = [
-                  <StoreProductCard key={product.id} sp={product} imagePriority={isDesktop ? idx < 20 : idx < 10} />,
-                ]
+                const nodes: ReactNode[] = [<StoreProductCard key={product.id} sp={product} imagePriority={idx < 2} />]
                 if (!isDesktop && (idx + 1) % LIMIT === 0 && idx + 1 < displayProducts.length) {
                   nodes.push(
                     <ProductBatchMilestone key={`batch-${idx + 1}`} loaded={idx + 1} namespace="deals.batch" />,
@@ -376,7 +394,16 @@ export function DealsShowcase() {
           <div className="my-6 flex flex-col items-center gap-3 lg:hidden">
             {mobileHasMore ? (
               <>
-                <div ref={sentinelRef} className="h-px w-full" aria-hidden />
+                {pageFailed ? (
+                  <div role="status" className="flex items-center gap-3 text-sm">
+                    {tCommon("states.error")}
+                    <button type="button" className="min-h-11 underline" onClick={handleLoadMore}>
+                      {tCommon("actions.retry")}
+                    </button>
+                  </div>
+                ) : (
+                  <div ref={sentinelRef} className="h-px w-full" aria-hidden />
+                )}
                 {showLoadingMoreUi && (
                   <div className="text-muted-foreground flex items-center gap-2">
                     <Loader2Icon className="h-4 w-4 animate-spin" />

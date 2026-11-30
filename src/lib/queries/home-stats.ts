@@ -1,6 +1,7 @@
 import "server-only"
 
-import { createClient } from "@/lib/supabase/server"
+import { createPublicClient } from "@/lib/supabase/public"
+import { unstable_cache } from "next/cache"
 import type { AnalyticsSnapshotData } from "@/types/analytics"
 
 export type PerStoreStats = {
@@ -33,23 +34,28 @@ const FALLBACK: HomeStats = {
   computedAt: null,
 }
 
-export async function getHomeStats(): Promise<HomeStats> {
-  try {
-    const supabase = createClient()
+const readCached = unstable_cache(
+  async () => {
+    const supabase = createPublicClient()
 
     const { data, error } = await supabase
       .from("analytics_snapshots")
-      .select("data, computed_at")
+      .select(
+        "computed_at, scrape_status:data->scrape_status, price_intelligence:data->price_intelligence, scrape_freshness:data->scrape_freshness, per_store:data->per_store",
+      )
       .order("computed_at", { ascending: false })
       .limit(1)
+      .abortSignal(AbortSignal.timeout(4500))
       .single()
 
     if (error || !data) {
-      console.error("Failed to fetch home stats:", error)
-      return FALLBACK
+      throw new Error(error?.message ?? "Missing analytics snapshot")
     }
 
-    const snapshot = data.data as unknown as AnalyticsSnapshotData
+    const snapshot = data as unknown as Pick<
+      AnalyticsSnapshotData,
+      "scrape_status" | "price_intelligence" | "scrape_freshness" | "per_store"
+    >
 
     const perStore: PerStoreStats[] = (snapshot.per_store ?? []).map((s) => ({
       originId: s.origin_id,
@@ -69,6 +75,14 @@ export async function getHomeStats(): Promise<HomeStats> {
       perStore,
       computedAt: data.computed_at ?? null,
     }
+  },
+  ["home-stats-v1"],
+  { revalidate: 300 },
+)
+
+export async function getHomeStats(): Promise<HomeStats> {
+  try {
+    return await readCached()
   } catch (error) {
     console.error("Error in getHomeStats:", error)
     return FALLBACK

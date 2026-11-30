@@ -1,3 +1,5 @@
+import { cache } from "react"
+import { resolveUser } from "@/lib/supabase/tools"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { getTranslations } from "next-intl/server"
@@ -14,18 +16,16 @@ interface PageProps {
   params: Promise<{ id: string }>
 }
 
-async function getProduct(idParam: string) {
+const getProduct = cache(async (idParam: string) => {
   const productId = extractProductIdFromSlug(idParam)
   if (!productId) return null
 
-  const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  const { data: storeProduct } = await storeProductQueries.getById(String(productId), user?.id || null)
+  const user = await resolveUser(createClient())
+  const { data: storeProduct, error } = await storeProductQueries.getById(String(productId), user?.id || null)
 
+  if (error && error.code !== "PGRST116") throw new Error(error.message)
   return storeProduct
-}
+})
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id: idParam } = await params

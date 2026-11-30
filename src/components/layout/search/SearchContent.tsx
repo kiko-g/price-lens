@@ -39,7 +39,10 @@ export function SearchContent({ onClose, autoFocus = true, initialQuery }: Searc
   const popularProducts = useMemo(() => getPopularProducts(isLocale(locale) ? locale : "pt"), [locale])
 
   const { searches: recentSearches, addSearch, removeSearch, hasSearches } = useRecentSearches()
-  const { results, isLoading, isDebouncing, isEmpty } = useLiveSearch(query, { enabled: true, limit: MAX_LIVE_RESULTS })
+  const { results, isLoading, isDebouncing, isEmpty, isUnavailable, retry } = useLiveSearch(query, {
+    enabled: true,
+    limit: MAX_LIVE_RESULTS,
+  })
 
   // auto-focus input when mounted
   useEffect(() => {
@@ -93,6 +96,7 @@ export function SearchContent({ onClose, autoFocus = true, initialQuery }: Searc
         <SearchIcon className="text-muted-foreground h-4 w-4 shrink-0" />
         <Input
           ref={inputRef}
+          aria-label={t("placeholder")}
           type="search"
           enterKeyHint="search"
           placeholder={t("placeholder")}
@@ -150,6 +154,16 @@ export function SearchContent({ onClose, autoFocus = true, initialQuery }: Searc
                 results.map((product) => (
                   <ProductItem key={product.id} product={product} onClick={() => handleProductClick(product)} />
                 ))
+              ) : isUnavailable ? (
+                <div className="flex flex-wrap items-center gap-3 px-3 py-4 text-sm" role="status">
+                  <span>{t("unavailable")}</span>
+                  <button type="button" onClick={retry} className="text-primary min-h-11 font-medium underline">
+                    {t("retry")}
+                  </button>
+                  <a className="min-h-11 content-center underline" href="/offline">
+                    {t("savedPrices")}
+                  </a>
+                </div>
               ) : isEmpty ? (
                 <p className="text-muted-foreground py-4 text-center text-sm">{t("noProducts")}</p>
               ) : null}

@@ -663,6 +663,7 @@
       "browse": "Browse"
     },
     "freshness": {
+      "asOf": "Updated {date}",
       "justNow": "Updated just now",
       "hoursAgo": "Updated {hours}h ago",
       "today": "Updated today",
@@ -959,6 +960,7 @@
       "title": "Refundable Volta deposit when you return the packaging"
     },
     "freshness": {
+      "asOf": "Updated {date}",
       "trigger": "Verified {time}",
       "ariaLabel": "Price verification details. Last verified {time}.",
       "title": "Price last verified",
@@ -1681,6 +1683,9 @@
     "recent": "Recent searches",
     "productResults": "Product results",
     "popular": "Popular products",
+    "unavailable": "Search is unavailable.",
+    "retry": "Try again",
+    "savedPrices": "View saved prices",
     "noProducts": "No products found",
     "removeRecent": "Remove {query} from recent searches"
   }

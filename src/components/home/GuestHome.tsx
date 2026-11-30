@@ -1,3 +1,4 @@
+import { Suspense, type ReactNode } from "react"
 import { getTranslations } from "next-intl/server"
 
 import { HeroEmphasis } from "@/components/i18n/rich-tags"
@@ -5,59 +6,53 @@ import { ChainQuickFilters } from "@/components/home/ChainQuickFilters"
 import { EntryPointGrid } from "@/components/home/EntryPointGrid"
 import { FreshnessBadge } from "@/components/home/FreshnessBadge"
 import { GuestAccountPrompt } from "@/components/home/GuestAccountPrompt"
-import { HomeDropGrid } from "@/components/home/HomeDropGrid"
 import { HomeSearchBar } from "@/components/home/HomeSearchBar"
 import { MarketPulseCard } from "@/components/home/MarketPulseCard"
-import type { HomepageDrop } from "@/lib/business/homepage-drop"
 import type { HomeStats } from "@/lib/queries/home-stats"
 
-/** Public homepage for signed-out visitors. */
-export async function GuestHome({ stats, products }: { stats: HomeStats; products: HomepageDrop[] }) {
-  const t = await getTranslations("home.hero")
-  const tChains = await getTranslations("home.chainFilters")
-
+async function MarketSummary({ pending }: { pending: Promise<HomeStats> }) {
+  const [stats, t] = await Promise.all([pending, getTranslations("home.chainFilters")])
+  if (!stats.computedAt) return null
   return (
-    <div className="z-20 mx-auto w-full max-w-7xl px-4 pt-6 pb-12 lg:px-8 lg:pt-10 lg:pb-16">
-      <div className="max-w-2xl">
-        <span className="eyebrow text-primary mb-3 block">{t("kicker")}</span>
-        <h1 className="text-foreground text-[2.1rem] leading-[1.05] font-bold tracking-[-0.03em] sm:text-4xl lg:text-5xl lg:leading-[1.02]">
-          {t.rich("title", { em: HeroEmphasis })}
-        </h1>
-        <p className="text-muted-foreground mt-3 max-w-xl text-sm leading-relaxed lg:text-[17px]">{t("lead")}</p>
-      </div>
-
-      <div className="mt-5 max-w-xl">
-        <HomeSearchBar totalProducts={stats.totalProducts} />
-      </div>
-
-      <div className="mt-8">
+    <div className="grid gap-6 border-t pt-6 xl:grid-cols-2">
+      <div>
         <MarketPulseCard stats={stats} />
+        <FreshnessBadge computedAt={stats.computedAt} className="mt-3" />
       </div>
-
-      <FreshnessBadge computedAt={stats.computedAt} className="mt-3" />
-
-      <div className="mt-8">
-        <EntryPointGrid />
-      </div>
-
       {stats.perStore.length > 0 && (
-        <section className="mt-8" aria-labelledby="guest-chains-heading">
+        <section aria-labelledby="guest-chains-heading">
           <h2 id="guest-chains-heading" className="mb-3 text-sm font-semibold tracking-tight">
-            {tChains("heading")}
+            {t("heading")}
           </h2>
           <ChainQuickFilters perStore={stats.perStore} />
         </section>
       )}
+    </div>
+  )
+}
 
-      {products.length > 0 && (
-        <div className="mt-10">
-          <HomeDropGrid products={products} />
+export async function GuestHome({ stats, children }: { stats: Promise<HomeStats>; children: ReactNode }) {
+  const t = await getTranslations("home.hero")
+  return (
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-7 px-4 py-5 sm:gap-9 lg:px-8 lg:py-8">
+      <section className="border-border bg-card rounded-2xl border p-5 sm:p-7 lg:grid lg:grid-cols-[1.1fr_1fr] lg:items-end lg:gap-8 xl:p-9">
+        <div>
+          <p className="eyebrow text-primary mb-3">{t("kicker")}</p>
+          <h1 className="text-foreground max-w-xl text-4xl leading-[1.03] font-bold tracking-[-0.045em] text-balance sm:text-5xl xl:text-6xl">
+            {t.rich("title", { em: HeroEmphasis })}
+          </h1>
+          <p className="text-muted-foreground mt-3 max-w-lg text-sm leading-relaxed sm:text-base">{t("lead")}</p>
         </div>
-      )}
-
-      <div className="mt-10">
-        <GuestAccountPrompt />
-      </div>
+        <div className="mt-5 lg:mt-0">
+          <HomeSearchBar />
+        </div>
+      </section>
+      <EntryPointGrid />
+      {children}
+      <Suspense fallback={null}>
+        <MarketSummary pending={stats} />
+      </Suspense>
+      <GuestAccountPrompt />
     </div>
   )
 }

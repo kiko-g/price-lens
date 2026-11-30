@@ -24,7 +24,7 @@ export function HomeSearchBar({ totalProducts = 0 }: { totalProducts?: number })
         <SearchContainer registerKeyboardShortcut={false}>
           <button
             type="button"
-            className="bg-card hover:bg-accent/50 relative flex w-full cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-3.5 transition-colors max-[420px]:py-3 md:gap-3 md:px-4 md:py-3.5"
+            className="bg-background hover:border-primary/60 focus-visible:outline-primary relative flex w-full cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-3.5 transition-colors max-[420px]:py-3 md:gap-3 md:px-4 md:py-3.5"
           >
             <SearchIcon className="text-muted-foreground size-5 shrink-0" />
             <span className="text-muted-foreground flex-1 text-left text-sm">{placeholder}</span>
@@ -37,18 +37,14 @@ export function HomeSearchBar({ totalProducts = 0 }: { totalProducts?: number })
           type="button"
           aria-label={t("scanBarcode")}
           className={cn(
-            "bg-card hover:bg-accent/50 flex shrink-0 cursor-pointer items-center gap-2 rounded-xl border transition-colors",
+            "bg-primary text-primary-foreground hover:bg-primary/90 flex shrink-0 cursor-pointer items-center gap-2 rounded-xl border transition-colors",
             "max-[420px]:size-11 max-[420px]:justify-center max-[420px]:p-0",
             "min-[421px]:px-3.5 min-[421px]:py-3.5",
           )}
         >
-          <ScanBarcodeIcon className="sm:text-muted-foreground text-foreground size-5 shrink-0" />
-          <span className="text-foreground sm:text-muted-foreground hidden text-sm sm:inline-flex">
-            {t("scanBarcode")}
-          </span>
-          <span className="text-foreground sm:text-muted-foreground inline-flex text-sm max-[420px]:hidden sm:hidden">
-            {tBottom("scan")}
-          </span>
+          <ScanBarcodeIcon className="size-5 shrink-0" />
+          <span className="hidden text-sm sm:inline-flex">{t("scanBarcode")}</span>
+          <span className="inline-flex text-sm max-[420px]:hidden sm:hidden">{tBottom("scan")}</span>
         </button>
       </BarcodeScanButton>
     </div>

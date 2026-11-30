@@ -1,8 +1,8 @@
 import "server-only"
 
-import { toHomepageDrop, type HomepageDrop, type HomepageDropRow } from "@/lib/business/homepage-drop"
-import { withTimeout } from "@/lib/resilience"
-import { createClient } from "@/lib/supabase/server"
+import { toHomepageDrop, type HomepageDrop } from "@/lib/business/homepage-drop"
+import { createPublicClient } from "@/lib/supabase/public"
+import { unstable_cache } from "next/cache"
 
 const SUPABASE_QUERY_TIMEOUT_MS = parseInt(process.env.SUPABASE_QUERY_TIMEOUT_MS || "15000", 10)
 
@@ -49,11 +49,11 @@ const CANDIDATES = 24
  * Up to eight grocery drops between 10% and 40% still on the shelf.
  * One indexed read — no count, no recency predicate, no score sort.
  */
-export async function getHomepageDrops(): Promise<HomepageDrop[]> {
-  try {
-    const supabase = createClient()
+const readCached = unstable_cache(
+  async () => {
+    const supabase = createPublicClient()
 
-    const query = supabase
+    const { data, error } = await supabase
       .from("store_products")
       .select("id, name, brand, image, origin_id, price, price_change_pct")
       .eq("available", true)
@@ -64,15 +64,10 @@ export async function getHomepageDrops(): Promise<HomepageDrop[]> {
       .lt("price_change_pct", -MIN_DROP_RATIO)
       .order("price_change_pct", { ascending: true, nullsFirst: false })
       .limit(CANDIDATES)
-
-    const { data, error } = await withTimeout(
-      Promise.resolve(query) as Promise<{ data: HomepageDropRow[] | null; error: { message: string } | null }>,
-      SUPABASE_QUERY_TIMEOUT_MS,
-    )
+      .abortSignal(AbortSignal.timeout(SUPABASE_QUERY_TIMEOUT_MS))
 
     if (error || !data) {
-      console.error("[getHomepageDrops] query failed:", error)
-      return []
+      throw new Error(error?.message ?? "Missing drops response")
     }
 
     const drops: HomepageDrop[] = []
@@ -83,6 +78,14 @@ export async function getHomepageDrops(): Promise<HomepageDrop[]> {
       if (drops.length === HOMEPAGE_DROP_LIMIT) break
     }
     return drops
+  },
+  ["home-drops-v1"],
+  { revalidate: 300 },
+)
+
+export async function getHomepageDrops(): Promise<HomepageDrop[]> {
+  try {
+    return await readCached()
   } catch (error) {
     console.error("[getHomepageDrops] failed:", error)
     return []

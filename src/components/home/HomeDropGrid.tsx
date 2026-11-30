@@ -22,7 +22,7 @@ export function HomeDropGrid({ products }: { products: HomepageDrop[] }) {
     <section aria-labelledby="home-drops-heading">
       <div className="mb-3 flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="home-drops-heading" className="text-base font-semibold tracking-tight">
+          <h2 id="home-drops-heading" className="text-xl font-semibold tracking-tight sm:text-2xl">
             {t("title")}
           </h2>
           <p className="text-muted-foreground mt-1 max-w-xl text-sm leading-relaxed">{t("subtitle")}</p>
@@ -35,7 +35,7 @@ export function HomeDropGrid({ products }: { products: HomepageDrop[] }) {
           <ArrowRightIcon className="size-3.5" aria-hidden />
         </Link>
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {products.map((product) => (
           <HomeDropCard key={product.id} product={product} locale={locale} />
         ))}
@@ -48,15 +48,15 @@ function HomeDropCard({ product, locale }: { product: HomepageDrop; locale: Loca
   return (
     <Link
       href={product.href}
-      className="bg-card hover:bg-accent border-border flex flex-col overflow-hidden rounded-xl border transition-colors"
+      className="bg-card border-border hover:border-primary/50 focus-visible:outline-primary group flex flex-col overflow-hidden rounded-xl border transition-colors focus-visible:outline-2"
     >
-      <div className="relative aspect-8/7 w-full bg-white">
+      <div className="relative aspect-3/2 w-full bg-white">
         <Image
           src={product.image}
           alt={product.name}
           fill
-          className="rounded-lg object-contain"
-          sizes="160px"
+          className="object-contain p-3"
+          sizes="(min-width: 1024px) 240px, (min-width: 640px) 30vw, 45vw"
           unoptimized
         />
         <div className="absolute top-1.5 left-1.5 z-10">
@@ -70,12 +70,12 @@ function HomeDropCard({ product, locale }: { product: HomepageDrop; locale: Loca
           </Badge>
         </div>
       </div>
-      <div className="flex flex-col gap-0.5 p-2">
-        <p className="text-foreground line-clamp-2 text-xs leading-tight font-medium">{product.name}</p>
-        <div className="mt-0.5 flex flex-col items-start gap-y-0.5">
+      <div className="flex flex-1 flex-col gap-2 p-3">
+        <p className="text-foreground line-clamp-2 text-sm leading-snug font-medium">{product.name}</p>
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-1">
           <SupermarketChainBadge originId={product.originId} variant="logoSmall" />
           <div className="flex flex-wrap items-baseline gap-x-1">
-            <span className="text-success text-xs font-semibold tabular-nums">
+            <span className="text-foreground text-lg leading-tight font-bold tabular-nums">
               {formatPrice(product.price, locale)}
             </span>
             {product.priceBefore != null && (
