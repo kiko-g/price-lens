@@ -45,6 +45,9 @@ export function HomeDropGrid({ products }: { products: HomepageDrop[] }) {
 }
 
 function HomeDropCard({ product, locale }: { product: HomepageDrop; locale: Locale }) {
+  const t = useTranslations("home.popularProducts")
+  const savingCents =
+    product.priceBefore == null ? 0 : Math.round(product.priceBefore * 100) - Math.round(product.price * 100)
   return (
     <Link
       href={product.href}
@@ -85,6 +88,11 @@ function HomeDropCard({ product, locale }: { product: HomepageDrop; locale: Loca
             )}
           </div>
         </div>
+        {savingCents > 0 && (
+          <p className="text-muted-foreground border-t pt-2 text-xs">
+            {t("priceDifference", { amount: formatPrice(savingCents / 100, locale) })}
+          </p>
+        )}
       </div>
     </Link>
   )

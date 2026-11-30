@@ -791,7 +791,7 @@ function applySorting<Q extends { [key: string]: any }>(query: Q, sortBy: string
     case "created-oldest":
       return query.order("created_at", { ascending: true })
     case "updated-newest":
-      return query.order("updated_at", { ascending: false, nullsFirst: false })
+      return query.order("updated_at", { ascending: false, nullsFirst: false }).order("id", { ascending: false })
     case "updated-oldest":
       return query.order("updated_at", { ascending: true, nullsFirst: true })
     case "price-drop":

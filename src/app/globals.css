@@ -112,8 +112,7 @@
   --chart-4: oklch(0.7495 0.1664 156.1);
   --chart-5: oklch(0.5439 0.238 311);
 
-  /* HUD: no rounded corners. Every rounded-* step below resolves to 0; rounded-full stays for dots/avatars. */
-  --radius: 1px;
+  --radius: 0.5rem;
   --sidebar: var(--base-100);
   --sidebar-foreground: oklch(0.2 0.02 262);
   --sidebar-primary: var(--primary-600);
@@ -128,12 +127,12 @@
 }
 
 .dark {
-  --background: var(--base-950);
-  --foreground: oklch(0.93 0.008 260);
-  --card: oklch(0.19 0.03 266);
-  --card-foreground: var(--base-200);
-  --popover: var(--base-900);
-  --popover-foreground: var(--base-200);
+  --background: #212121;
+  --foreground: #f3f2f0;
+  --card: #282828;
+  --card-foreground: var(--foreground);
+  --popover: #2b2b2b;
+  --popover-foreground: var(--foreground);
 
   --primary: var(--primary-500);
   --primary-foreground: var(--color-white);
@@ -144,10 +143,10 @@
   --quaternary: var(--quaternary-500);
   --quaternary-foreground: var(--color-white);
 
-  --muted: var(--base-900);
-  --muted-foreground: var(--base-400);
-  --accent: var(--base-900);
-  --accent-foreground: var(--base-200);
+  --muted: #303030;
+  --muted-foreground: #b6b5b2;
+  --accent: #343434;
+  --accent-foreground: var(--foreground);
   --destructive: oklch(0.5609 0.2257 24.91);
   --destructive-foreground: var(--color-white);
   --success: var(--color-emerald-500);
@@ -155,21 +154,21 @@
   --info-foreground: var(--color-white);
   --warning: oklch(0.666 0.16 65);
   --warning-foreground: var(--color-white);
-  --border: oklch(0.3 0.03 264 / 0.7);
-  --input: var(--base-700);
+  --border: #414141;
+  --input: #505050;
   --ring: var(--primary-500);
   --chart-1: oklch(0.5325 0.1679 262.29);
   --chart-2: oklch(0.5823 0.219 20.15);
   --chart-3: oklch(0.8016 0.1705 73.27);
   --chart-4: oklch(0.7495 0.1664 156.1);
   --chart-5: oklch(0.5439 0.238 311);
-  --sidebar: var(--base-900);
-  --sidebar-foreground: var(--base-200);
+  --sidebar: #171717;
+  --sidebar-foreground: #e9e8e6;
   --sidebar-primary: var(--primary-500);
   --sidebar-primary-foreground: var(--color-white);
-  --sidebar-accent: oklch(0.68 0.21 38 / 0.16);
+  --sidebar-accent: #303030;
   --sidebar-accent-foreground: var(--color-white);
-  --sidebar-border: oklch(0.3 0.03 264 / 0.6);
+  --sidebar-border: #353535;
   --sidebar-ring: var(--primary-500);
 
   --primary-glow: 22 100% 60%;
@@ -290,14 +289,14 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-xs: var(--radius);
-  --radius-sm: var(--radius);
+  --radius-xs: .2rem;
+  --radius-sm: .3rem;
   --radius-md: var(--radius);
-  --radius-lg: var(--radius);
-  --radius-xl: var(--radius);
-  --radius-2xl: var(--radius);
-  --radius-3xl: var(--radius);
-  --radius-4xl: var(--radius);
+  --radius-lg: .65rem;
+  --radius-xl: .85rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.25rem;
+  --radius-4xl: 1.5rem;
 
   --animate-shimmer-slide: shimmer-slide var(--speed) ease-in-out infinite alternate;
   --animate-skeleton-shimmer: skeleton-shimmer 1500ms ease-in-out infinite;
