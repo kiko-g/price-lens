@@ -80,7 +80,11 @@ export function isValidProduct(product: unknown): product is ScrapedProduct {
     typeof product === "object" &&
     product !== null &&
     "url" in product &&
-    typeof (product as Record<string, unknown>).url === "string"
+    typeof product.url === "string" &&
+    "price" in product &&
+    typeof product.price === "number" &&
+    Number.isFinite(product.price) &&
+    product.price > 0
   )
 }
 
@@ -129,7 +133,7 @@ export async function scrapeAndReplaceProduct(
   }
 
   // Handle other errors - don't change availability status
-  if (result.type === "error" || !result.product) {
+  if (result.type === "error" || !isValidProduct(result.product)) {
     await storeProductQueries.upsertBlank({
       url,
       lastHttpStatus: result.httpStatus ?? null,
@@ -138,10 +142,6 @@ export async function scrapeAndReplaceProduct(
       { error: "StoreProduct scraping failed", url, last_http_status: result.httpStatus ?? null },
       { status: 500 },
     )
-  }
-
-  if (!isValidProduct(result.product)) {
-    return NextResponse.json({ error: "Invalid product data", url }, { status: 422 })
   }
 
   // Pass pre-fetched existing data so createOrUpdateProduct can skip its own SELECT

@@ -10,6 +10,7 @@ import {
   type ScrapeableLaneProduct,
   type SchedulerProductRow,
 } from "@/lib/business/scheduler-product"
+import { StoreOrigin } from "@/lib/scrapers/types"
 import type { Database } from "@/types/supabase"
 
 export { SCHEDULER_COLUMNS, type LaneProduct, type SchedulerProductRow } from "@/lib/business/scheduler-product"
@@ -95,10 +96,16 @@ export async function fetchSlaLaneProducts(
   const { data, count, error } = await supabase
     .from("store_products")
     .select(SCHEDULER_COLUMNS, { count: "exact" })
+    // Continente is returning 403s. Leave its last confirmed observations intact.
+    .in("origin_id", [StoreOrigin.Auchan, StoreOrigin.PingoDoce])
     .or(orConditions.join(","))
+    .or(`scraped_at.is.null,scraped_at.lt.${new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString()}`)
     .not("url", "is", null)
     .eq("available", true)
     .in("priority", [...ACTIVE_PRIORITIES])
+    .order("priority", { ascending: false })
+    .order("scraped_at", { ascending: true, nullsFirst: true })
+    .order("id")
     .limit(limit)
 
   if (error) {

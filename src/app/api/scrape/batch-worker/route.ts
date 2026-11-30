@@ -98,6 +98,7 @@ async function handler(req: NextRequest) {
         const existingData =
           product.prioritySource !== undefined
             ? {
+                url: product.url,
                 priority: product.priority,
                 priority_source: product.prioritySource,
                 barcode: product.barcode ?? null,

@@ -1,12 +1,13 @@
 import { CRON_FREQUENCY_MINUTES } from "@/lib/qstash/client"
 
 /** Daily scrape slots — tune against Vercel fluid-compute bill (see ROADMAP §2). */
-export const DAILY_SCRAPE_BUDGET = 28_000
+export const DAILY_SCRAPE_BUDGET = 1_920
 
 export const LANE_SHARES = {
-  sla: 0.8,
-  healing: 0.1,
-  longTail: 0.1,
+  // Maintenance: reserve the single worker batch for existing listings.
+  sla: 1,
+  healing: 0,
+  longTail: 0,
 } as const
 
 export type ScrapeLane = "sla" | "healing" | "long_tail"

@@ -262,6 +262,10 @@ describe("isValidProduct", () => {
     expect(scraper.isValidProduct(undefined)).toBe(false)
   })
 
+  it.each([null, undefined, 0, -1, NaN, Infinity])("rejects an unconfirmed shelf price (%s)", (price) => {
+    expect(scraper.isValidProduct({ url: "https://example.com/product", price })).toBe(false)
+  })
+
   it("should return false for objects without url", () => {
     const invalidProduct = { name: "Test", price: 9.99 }
     expect(scraper.isValidProduct(invalidProduct)).toBe(false)
