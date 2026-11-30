@@ -206,8 +206,7 @@ export const storeProductQueries = {
     return fetchAll(() => supabase.from("store_products").select("*").is("created_at", null))
   },
 
-  async getById(id: string, userId?: string | null) {
-    const supabase = createClient()
+  async getById(id: string, userId?: string | null, supabase = createClient()) {
     // View `store_products_with_canonical` uses `sp.*` expanded at CREATE VIEW time — it does not pick up new
     // store_products columns until the view is recreated. Keep canonical fields on the view select and merge
     // listing-quality columns from the base table so product pages work before/without a view refresh migration.

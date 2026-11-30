@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useMemo } from "react"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useSearchParams } from "next/navigation"
 import { PrioritySource } from "@/types"
 import { SupermarketChain, type StoreProductsQueryParams } from "@/hooks/useStoreProducts"
 import { type SearchType, type SortByType, DEFAULT_BROWSE_SORT } from "@/types/business"
@@ -63,7 +63,6 @@ const URL_KEY_DEFAULTS = Object.fromEntries(
 ) as Record<string, string | number | boolean>
 
 export function useUrlState() {
-  const router = useRouter()
   const searchParams = useSearchParams()
 
   const urlState = useMemo(
@@ -102,9 +101,13 @@ export function useUrlState() {
       }
 
       const queryString = params.toString()
-      router.push(queryString ? `?${queryString}` : window.location.pathname, { scroll: false })
+      window.history.pushState(
+        null,
+        "",
+        window.location.pathname + (queryString ? `?${queryString}` : "") + window.location.hash,
+      )
     },
-    [searchParams, router],
+    [searchParams],
   )
 
   const pageTitle = useMemo(

@@ -11,7 +11,6 @@ import {
   type PriceHistoryHint,
   shouldHideDesktopPriceStabilityCallout,
 } from "@/lib/business/price-volatility"
-import { useUpdateSearchParams } from "@/hooks/useUpdateSearchParams"
 import { useRecentlyViewed } from "@/hooks/useRecentlyViewed"
 
 import { Separator } from "@/components/ui/separator"
@@ -117,42 +116,8 @@ function StoreProductChartBlock({ sp, useLeftRailAtXl, desktopStabilityCallout }
   )
 }
 
-type ChartSectionProps = {
-  sp: StoreProduct
-  rangeFromUrl: DateRange
-  onRangeChange: (range: DateRange) => void
-  onPriceHistoryHint?: (hint: PriceHistoryHint) => void
-  /**
-   * Desktop hero: price-frequency table in the left rail at xl+; full-width chart; hide duplicate in main.
-   * Mobile/accordion: use false (default).
-   */
-  useLeftRailAtXl?: boolean
-}
-
-function ChartSection({
-  sp,
-  rangeFromUrl,
-  onRangeChange,
-  onPriceHistoryHint,
-  useLeftRailAtXl = false,
-}: ChartSectionProps) {
-  return (
-    <ProductChart.Root
-      sp={sp}
-      defaultRange={rangeFromUrl}
-      onRangeChange={onRangeChange}
-      onPriceHistoryHint={onPriceHistoryHint}
-      samplingMode="efficient"
-      className="flex-1"
-    >
-      <StoreProductChartBlock sp={sp} useLeftRailAtXl={useLeftRailAtXl} />
-    </ProductChart.Root>
-  )
-}
-
 export function StoreProductPage({ sp }: { sp: StoreProduct }) {
   const searchParams = useSearchParams()
-  const updateParams = useUpdateSearchParams()
   const { addItem } = useRecentlyViewed()
 
   const isTracked = sp.priority != null && sp.priority > 0
@@ -193,7 +158,10 @@ export function StoreProductPage({ sp }: { sp: StoreProduct }) {
   }, [sp.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleRangeChange = (range: DateRange) => {
-    updateParams({ range: range === DEFAULT_RANGE ? null : range })
+    const url = new URL(window.location.href)
+    if (range === DEFAULT_RANGE) url.searchParams.delete("range")
+    else url.searchParams.set("range", range)
+    window.history.pushState(null, "", url)
   }
 
   const priceStatsSufficient = hasSufficientPriceStats(sp.price_stats_updated_at, sp.price_stats_obs_90d)
@@ -201,19 +169,19 @@ export function StoreProductPage({ sp }: { sp: StoreProduct }) {
     !shouldHideDesktopPriceStabilityCallout(priceHistoryHint) && (priceStatsSufficient || !priceHistoryHint?.loading)
 
   return (
-    <div className="mx-auto mb-8 flex w-full max-w-[1320px] flex-col py-0 lg:py-4">
+    <ProductChart.Root
+      sp={sp}
+      defaultRange={rangeFromUrl}
+      onRangeChange={handleRangeChange}
+      onPriceHistoryHint={handlePriceHistoryHint}
+      samplingMode="efficient"
+      className="mx-auto mb-8 flex w-full max-w-[1320px] flex-col py-0 lg:py-4"
+    >
       {/* Category Breadcrumb shown on both breakpoints */}
       <CategoryBreadcrumb sp={sp} className="mb-2 px-0 md:mb-3" />
 
       {/* Desktop hero (hidden below md) - Root spans aside + right column; xl+ table in left rail */}
-      <ProductChart.Root
-        sp={sp}
-        defaultRange={rangeFromUrl}
-        onRangeChange={handleRangeChange}
-        onPriceHistoryHint={handlePriceHistoryHint}
-        samplingMode="efficient"
-        className="hidden w-full min-w-0 md:block"
-      >
+      <div className="hidden w-full min-w-0 md:block">
         <ProductHeroDesktop
           sp={sp}
           asideBelowBarcode={
@@ -253,7 +221,7 @@ export function StoreProductPage({ sp }: { sp: StoreProduct }) {
             />
           </div>
         </ProductHeroDesktop>
-      </ProductChart.Root>
+      </div>
 
       {/* Mobile hero (hidden at md+) */}
       <ProductHeroMobile sp={sp} />
@@ -270,12 +238,7 @@ export function StoreProductPage({ sp }: { sp: StoreProduct }) {
 
       {/* Mobile: price history accordion (compact when collapsed) after compare and deal context */}
       <div className="mt-5 md:hidden">
-        <ChartSection
-          sp={sp}
-          rangeFromUrl={rangeFromUrl}
-          onRangeChange={handleRangeChange}
-          onPriceHistoryHint={handlePriceHistoryHint}
-        />
+        <StoreProductChartBlock sp={sp} useLeftRailAtXl={false} />
       </div>
 
       <Separator className="mt-3 mb-3 h-0 md:mt-8 md:mb-4 md:h-px" />
@@ -285,6 +248,6 @@ export function StoreProductPage({ sp }: { sp: StoreProduct }) {
       </div>
       <Separator className="mt-8 mb-4 hidden md:block" />
       <RelatedStoreProducts id={storeProductId} limit={20} />
-    </div>
+    </ProductChart.Root>
   )
 }

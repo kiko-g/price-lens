@@ -21,6 +21,7 @@ export async function fetchPricesWithAnalytics(storeProductId: string) {
 export function usePrices(storeProductId: string) {
   return useQuery({
     queryKey: ["prices", storeProductId],
+    staleTime: 60_000,
     queryFn: () => fetchPrices(storeProductId),
   })
 }
@@ -31,6 +32,7 @@ export function usePricesWithAnalytics(
 ) {
   return useQuery({
     queryKey: ["prices", storeProductId, "analytics"],
+    staleTime: 60_000,
     queryFn: () => fetchPricesWithAnalytics(storeProductId),
     ...options,
   })

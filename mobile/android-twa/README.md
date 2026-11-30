@@ -1,6 +1,6 @@
 # Android — Trusted Web Activity (Play Store)
 
-Packages the live Lince (aka Price Lens) PWA as a Play Store app using Chrome Trusted Web Activity (TWA). No WebView — Chrome renders your site full-screen.
+Packages the live Lince PWA as a Play Store app using Chrome Trusted Web Activity (TWA). No WebView — Chrome renders your site full-screen.
 
 ## Current package
 
@@ -42,7 +42,7 @@ If verification fails, the app opens with a Chrome URL bar instead of full-scree
 ## 2. Play Console — create the app
 
 1. [Play Console](https://play.google.com/console) → **Create app**
-2. Name: **Lince (aka Price Lens)**
+2. Name: **Lince**
 3. Default language: **Portuguese (Portugal)**
 4. App or game: **App**
 5. Free
@@ -59,7 +59,7 @@ Compara preços no Continente, Auchan e Pingo Doce. Poupa no supermercado.
 **Full description:**
 
 ```
-O Lince (aka Price Lens) acompanha os preços dos supermercados em Portugal para comprares no momento certo.
+O Lince acompanha os preços dos supermercados em Portugal para comprares no momento certo.
 
 • Pesquisa produtos no Continente, Auchan e Pingo Doce
 • Vê o histórico de preços e as descidas de hoje

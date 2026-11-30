@@ -59,7 +59,6 @@ export function AppSidebar({ defaultCollapsed = false }: AppSidebarProps) {
       data-collapsed={collapsed ? "" : undefined}
       className={cn(
         "bg-sidebar text-sidebar-foreground border-sidebar-border sticky top-0 z-40 hidden h-dvh shrink-0 flex-col border-r pt-[env(safe-area-inset-top,0px)] transition-[width] duration-200 ease-linear lg:flex",
-        "dark:from-base-900 dark:to-base-950 dark:bg-linear-to-b",
         collapsed ? "w-16" : "w-64",
       )}
     >

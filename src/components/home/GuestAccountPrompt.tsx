@@ -1,25 +1,26 @@
 import Link from "next/link"
+import { BellRingIcon, ArrowRightIcon } from "lucide-react"
 import { getTranslations } from "next-intl/server"
 
 import { Button } from "@/components/ui/button"
-import { GoogleIcon } from "@/components/icons/GoogleIcon"
 
-/** One account explanation. Search and prices above already work without signing in. */
 export async function GuestAccountPrompt() {
   const t = await getTranslations("home.guestAccount")
-
   return (
-    <section className="border-border bg-card rounded-xl border p-5 sm:p-6">
-      <h2 className="text-lg font-semibold tracking-tight text-balance">{t("title")}</h2>
-      <p className="text-muted-foreground mt-2 max-w-2xl text-sm leading-relaxed">{t("body")}</p>
-      <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-        <li className="bg-muted/50 rounded-lg px-3 py-2.5 text-sm">{t("without")}</li>
-        <li className="bg-muted/50 rounded-lg px-3 py-2.5 text-sm">{t("with")}</li>
-      </ul>
-      <Button asChild size="lg" className="mt-5">
+    <section
+      aria-labelledby="watch-heading"
+      className="bg-card flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border p-4 sm:p-5"
+    >
+      <BellRingIcon aria-hidden className="text-primary bg-primary/10 size-10 shrink-0 rounded-lg p-2.5" />
+      <div className="min-w-0 flex-1 basis-48">
+        <h2 id="watch-heading" className="font-semibold tracking-tight">
+          {t("title")}
+        </h2>
+        <p className="text-muted-foreground mt-1 text-sm leading-relaxed">{t("body")}</p>
+      </div>
+      <Button asChild variant="outline" className="max-sm:w-full">
         <Link href="/login">
-          <GoogleIcon />
-          {t("cta")}
+          {t("cta")} <ArrowRightIcon aria-hidden />
         </Link>
       </Button>
     </section>

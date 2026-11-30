@@ -612,8 +612,8 @@
   "home": {
     "hero": {
       "kicker": "Supermarkets · Portugal",
-      "title": "See prices <em>before</em> you pay.",
-      "lead": "Search and compare Continente, Auchan and Pingo Doce without an account. You see today's price, what's on sale, and what just dropped.",
+      "title": "What got <em>cheaper</em> at the supermarket?",
+      "lead": "Compare prices at Continente, Auchan and Pingo Doce before your next shop.",
       "ctaExplore": "Explore products",
       "ctaScan": "Scan a barcode"
     },
@@ -643,7 +643,8 @@
     "popularProducts": {
       "title": "Grocery drops",
       "subtitle": "Food and drink that dropped, still on the shelf. The crossed-out price is the previous one.",
-      "viewAll": "See drops"
+      "viewAll": "See drops",
+      "priceDifference": "{amount} below the previous price"
     },
     "marketPulse": {
       "heading": "On the shelves today",
@@ -724,11 +725,9 @@
       "favorites": "Favorites"
     },
     "guestAccount": {
-      "title": "An account is only for the alerts",
-      "body": "Search, compare, and browse deals without signing in. An account saves favorites and tells you when a price drops.",
-      "without": "Without an account: search, compare, and deals",
-      "with": "With an account: favorites and price alerts",
-      "cta": "Continue with Google"
+      "title": "Tell me when the price drops",
+      "body": "Save the groceries you buy regularly and set a price alert.",
+      "cta": "Sign in to set alerts"
     },
     "diagonalRight": {
       "title": "Track the products you care about",
