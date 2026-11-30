@@ -2,8 +2,6 @@ import type { StoreProduct, Price } from "@/types"
 
 import { now } from "@/lib/utils"
 import { createClient } from "@/lib/supabase/server"
-import { priceQueries } from "@/lib/queries/prices"
-import { storeProductQueries } from "@/lib/queries/products"
 
 export function isValidPriceValue(value: number | null): boolean {
   return typeof value === "number" && !isNaN(value)
@@ -123,19 +121,14 @@ export function arePricePointsEqual(p1: Price, p2: Price) {
  * Updates the price point for a product using a server-side RPC.
  * All comparison and insert/update logic happens inside Postgres,
  * eliminating the read egress that the old approach required.
- *
- * Falls back to the legacy read-compare-write path if the RPC is
- * not yet deployed (e.g., migration not applied).
  */
 export async function updatePricePoint(sp: StoreProduct) {
   if (!sp.id) {
-    console.error("No id for product", sp.id)
-    return
+    throw new Error("Cannot record a price without a product ID")
   }
 
-  if (!sp.price || sp.price <= 0) {
-    console.warn("Invalid price point, skipping:", { id: sp.id, price: sp.price })
-    return
+  if (!sp.price || !Number.isFinite(sp.price) || sp.price <= 0) {
+    throw new Error(`Invalid shelf price for product ${sp.id}`)
   }
 
   const supabase = createClient()
@@ -152,64 +145,12 @@ export async function updatePricePoint(sp: StoreProduct) {
   })
 
   if (error) {
-    // RPC might not exist yet — fall back to legacy path
-    if (error.message.includes("upsert_price_point") || error.code === "42883") {
-      console.warn("[Pricing] RPC not available, falling back to legacy path")
-      return updatePricePointLegacy(sp)
-    }
-    console.error(`[Pricing] RPC error for product ${sp.id}:`, error.message)
-    return
+    throw new Error(`Failed to record price for product ${sp.id}: ${error.message}`)
   }
 
   const result = data as { action: string; reason?: string }
   if (result.action === "skipped") {
-    console.warn(`[Pricing] Skipped by RPC:`, result.reason)
-  } else {
-    console.info(`🛜 [Pricing] ${result.action} price for product ${sp.id}`)
+    throw new Error(`Price skipped for product ${sp.id}: ${result.reason}`)
   }
-}
-
-/**
- * Legacy path: read latest price → compare in JS → write.
- * Kept as fallback while the upsert_price_point RPC is being deployed.
- */
-async function updatePricePointLegacy(sp: StoreProduct) {
-  const timestamp = now()
-  const newPricePoint: Price = {
-    store_product_id: sp.id,
-    price: sp.price,
-    price_recommended: sp.price_recommended,
-    price_per_major_unit: sp.price_per_major_unit,
-    discount: sp.discount,
-    deposit_amount: sp.deposit_amount ?? null,
-    created_at: timestamp,
-    valid_from: timestamp,
-    valid_to: null,
-    updated_at: timestamp,
-  }
-
-  const existingPricePoint = await priceQueries.getLatestPricePoint(sp.id)
-
-  if (existingPricePoint && arePricePointsEqual(existingPricePoint, newPricePoint)) {
-    await priceQueries.updatePricePointUpdatedAt(existingPricePoint.id)
-    await storeProductQueries.touchUpdatedAt(sp.id)
-    return
-  }
-
-  if (existingPricePoint) {
-    const result = await priceQueries.closeExistingPricePoint(existingPricePoint.id, newPricePoint)
-    if (!result.success) {
-      console.error(`[Pricing] Failed to update price point for product ${sp.id}:`, result.error)
-      return
-    }
-    await storeProductQueries.touchUpdatedAt(sp.id)
-    return
-  }
-
-  const insertResult = await priceQueries.insertNewPricePoint(newPricePoint)
-  if (insertResult.error) {
-    console.error(`[Pricing] Failed to insert first price point for product ${sp.id}:`, insertResult.error)
-    return
-  }
-  await storeProductQueries.touchUpdatedAt(sp.id)
+  console.info(`🛜 [Pricing] ${result.action} price for product ${sp.id}`)
 }

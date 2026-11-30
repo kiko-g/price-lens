@@ -597,7 +597,6 @@ export const storeProductQueries = {
     const productToUpsert = {
       ...sp,
       created_at: sp.created_at || existingProduct?.created_at || new Date().toISOString(),
-      updated_at: existingProduct?.updated_at ?? null,
       scraped_at: now(),
       barcode: sp.barcode || existingProduct?.barcode || null,
       brand: sp.brand || existingProduct?.brand || null,
@@ -609,6 +608,7 @@ export const storeProductQueries = {
     }
 
     // Scraping must not overwrite governance-managed fields
+    delete (productToUpsert as Record<string, unknown>).updated_at
     delete (productToUpsert as Record<string, unknown>).priority
     delete (productToUpsert as Record<string, unknown>).priority_source
     delete (productToUpsert as Record<string, unknown>).priority_updated_at
