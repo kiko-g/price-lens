@@ -42,7 +42,7 @@ export function FooterBuiltByLink(chunks: ReactNode) {
       className="text-base-900 inline-flex items-center gap-2 font-medium hover:underline hover:opacity-80 dark:text-white"
     >
       {chunks}
-      <Image src="/profile.svg" alt="" width={24} height={24} className="rounded-full" />
+      <Image src="/profile.webp" alt="" width={24} height={24} className="rounded-full" />
     </Link>
   )
 }

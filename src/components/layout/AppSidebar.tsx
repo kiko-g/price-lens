@@ -11,6 +11,7 @@ import { navigation, type NavigationKey } from "@/lib/config"
 import { APP_SIDEBAR_COOKIE } from "@/lib/app-shell"
 import { useCanAccessAdmin } from "@/contexts/UserContext"
 import { useUser } from "@/hooks/useUser"
+import { useMediaQuery } from "@/hooks/useMediaQuery"
 import { useLivePulse } from "@/hooks/useLivePulse"
 
 import { GlyphAdmin, GlyphProfile } from "@/components/icons/lince-glyphs"
@@ -144,19 +145,9 @@ export function AppSidebar({ defaultCollapsed = false }: AppSidebarProps) {
 
 function LivePulseCard() {
   const tSidebar = useTranslations("layout.sidebar")
-  const tFresh = useTranslations("home.freshness")
   const format = useFormatter()
-  const { data, isError } = useLivePulse()
-
-  const freshness = resolveFreshness(data?.computedAt ?? null)
-  const freshnessLabel =
-    freshness.kind === "justNow"
-      ? tFresh("justNow")
-      : freshness.kind === "hoursAgo"
-        ? tFresh("hoursAgo", { hours: freshness.hours })
-        : freshness.kind === "today"
-          ? tFresh("today")
-          : tFresh("recent")
+  const visible = useMediaQuery("(min-width: 64rem)")
+  const { data, isError } = useLivePulse(visible)
 
   return (
     <div className="border-sidebar-border bg-card/60 flex flex-col gap-1.5 border p-3">
@@ -177,7 +168,9 @@ function LivePulseCard() {
               drops: format.number(data.priceDropsToday),
             })}
           </p>
-          <p className="text-muted-foreground text-[11px] leading-none">{freshnessLabel}</p>
+          <p className="text-muted-foreground text-[11px] leading-none">
+            {data.computedAt && format.dateTime(new Date(data.computedAt), "dateTime")}
+          </p>
         </>
       ) : (
         <div className="flex flex-col gap-1.5">
@@ -187,14 +180,6 @@ function LivePulseCard() {
       )}
     </div>
   )
-}
-
-function resolveFreshness(iso: string | null): { kind: "justNow" | "hoursAgo" | "today" | "recent"; hours: number } {
-  if (!iso) return { kind: "recent", hours: 0 }
-  const hoursAgo = Math.floor((Date.now() - new Date(iso).getTime()) / (1000 * 60 * 60))
-  if (hoursAgo < 1) return { kind: "justNow", hours: 0 }
-  if (hoursAgo < 24) return { kind: "hoursAgo", hours: hoursAgo }
-  return { kind: "today", hours: hoursAgo }
 }
 
 function SidebarSection({

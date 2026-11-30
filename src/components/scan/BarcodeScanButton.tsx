@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
-import { BrowserMultiFormatReader } from "@zxing/browser"
 import { Slot } from "@radix-ui/react-slot"
 
 import { setLastBarcodeLookup } from "@/lib/barcode-scan-storage"
@@ -232,7 +231,7 @@ export function BarcodeScanButton({ children, open: controlledOpen, onOpenChange
       if (!signal.aborted) {
         setIsStartingCamera(false)
       }
-      cameraAbortRef.current = null
+      if (cameraAbortRef.current === ac) cameraAbortRef.current = null
     }
   }, [t])
 
@@ -263,10 +262,11 @@ export function BarcodeScanButton({ children, open: controlledOpen, onOpenChange
     const video = videoRef.current
     if (!video) return
 
+    let active = true
     video.srcObject = streamRef.current
-    video
-      .play()
-      .then(() => {
+    Promise.all([video.play(), import("@zxing/browser")])
+      .then(([, { BrowserMultiFormatReader }]) => {
+        if (!active) return
         const codeReader = new BrowserMultiFormatReader()
         scanIntervalRef.current = setInterval(async () => {
           const v = videoRef.current
@@ -289,12 +289,14 @@ export function BarcodeScanButton({ children, open: controlledOpen, onOpenChange
         }, 300)
       })
       .catch((err) => {
+        if (!active) return
         console.error("[BarcodeScanButton] video play failed:", err)
         setError(t("errorVideoPlay"))
         stopScanning()
       })
 
     return () => {
+      active = false
       if (scanIntervalRef.current) {
         clearInterval(scanIntervalRef.current)
         scanIntervalRef.current = null
@@ -342,6 +344,7 @@ export function BarcodeScanButton({ children, open: controlledOpen, onOpenChange
 
       img.onload = async () => {
         try {
+          const { BrowserMultiFormatReader } = await import("@zxing/browser")
           const codeReader = new BrowserMultiFormatReader()
           const result = await codeReader.decodeFromImageUrl(imageUrl)
           const code = result?.getText()

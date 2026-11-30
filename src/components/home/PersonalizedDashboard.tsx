@@ -15,14 +15,13 @@ import { formatPrice } from "@/lib/i18n/format"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
 import { MiniProductCard, type FavoriteItem } from "@/components/products/MiniProductCard"
-import { HomeDropGrid } from "@/components/home/HomeDropGrid"
 import { HomeSearchBar } from "@/components/home/HomeSearchBar"
 import { MiniProductCardSkeleton } from "@/components/products/MiniProductCardSkeleton"
 
 import { BellIcon, HeartIcon, ClockIcon, ArrowRightIcon, TagIcon, PackageIcon, SparklesIcon } from "lucide-react"
-import type { HomepageDrop } from "@/lib/business/homepage-drop"
+import type { ReactNode } from "react"
 
-export function PersonalizedDashboard({ totalProducts, drops }: { totalProducts: number; drops: HomepageDrop[] }) {
+export function PersonalizedDashboard({ children }: { children: ReactNode }) {
   const { user, profile } = useUser()
   const { items: recentlyViewed } = useRecentlyViewed()
   const { data: alertsData, isLoading: alertsLoading } = useUserAlerts()
@@ -49,7 +48,7 @@ export function PersonalizedDashboard({ totalProducts, drops }: { totalProducts:
           <p className="text-muted-foreground mt-1 text-sm">{t("subtitle")}</p>
         </div>
         <div className="w-full lg:max-w-md">
-          <HomeSearchBar totalProducts={totalProducts} />
+          <HomeSearchBar />
         </div>
       </div>
 
@@ -85,9 +84,9 @@ export function PersonalizedDashboard({ totalProducts, drops }: { totalProducts:
         />
       </div>
 
-      {drops.length > 0 && <HomeDropGrid products={drops} />}
+      {children}
 
-      <div className={cn("flex flex-col gap-6", drops.length > 0 && "mt-6")}>
+      <div className="mt-6 flex flex-col gap-6">
         {/* Favorites summary */}
         <DashboardSection
           title={t("sections.favorites")}
@@ -95,7 +94,7 @@ export function PersonalizedDashboard({ totalProducts, drops }: { totalProducts:
           href="/favorites"
           isEmpty={favorites.length === 0}
           emptyMessage={t("sections.favoritesEmpty")}
-          isLoading={isLoading}
+          isLoading={favoritesLoading}
         >
           <MiniProductCarousel products={favorites} desktopLimit={12} />
         </DashboardSection>
@@ -120,7 +119,7 @@ export function PersonalizedDashboard({ totalProducts, drops }: { totalProducts:
             icon={BellIcon}
             href="/profile?tab=alerts"
             isEmpty={false}
-            isLoading={isLoading}
+            isLoading={alertsLoading}
           >
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {alerts.map((alert) => {

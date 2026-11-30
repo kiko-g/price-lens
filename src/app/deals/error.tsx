@@ -17,6 +17,9 @@ export default function DealsError({ error, reset }: { error: Error & { digest?:
       <Button variant="outline" size="sm" onClick={reset}>
         {t("common.actions.retry")}
       </Button>
+      <a className="inline-flex min-h-11 items-center text-sm underline" href="/offline">
+        {t("search.savedPrices")}
+      </a>
     </div>
   )
 }

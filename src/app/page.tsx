@@ -5,46 +5,46 @@ import { getHomeStats } from "@/lib/queries/home-stats"
 import { getHomepageDrops } from "@/lib/queries/homepage-drops"
 import { createClient } from "@/lib/supabase/server"
 import { resolveUser } from "@/lib/supabase/tools"
-
 import { Layout } from "@/components/layout"
-import { HeroGridPattern } from "@/components/home/HeroGridPattern"
 import { GuestHome } from "@/components/home/GuestHome"
-import { GuestHomeSkeleton } from "@/components/home/GuestHomeSkeleton"
+import { HomeDropGrid } from "@/components/home/HomeDropGrid"
+import { MiniProductCardSkeleton } from "@/components/products/MiniProductCardSkeleton"
 import { PersonalizedDashboard } from "@/components/home/PersonalizedDashboard"
-import { PersonalizedDashboardSkeleton } from "@/components/home/PersonalizedDashboardSkeleton"
-
-export const revalidate = 3600
 
 export async function generateMetadata(): Promise<Metadata> {
   return defaultMetadata()
 }
 
-async function HomeBody({ signedIn }: { signedIn: boolean }) {
-  const [stats, drops] = await Promise.all([getHomeStats(), getHomepageDrops()])
+function DropGridSkeleton() {
+  return (
+    <div aria-busy="true" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      {Array.from({ length: 4 }, (_, index) => (
+        <MiniProductCardSkeleton key={index} />
+      ))}
+    </div>
+  )
+}
 
-  if (signedIn) {
-    return <PersonalizedDashboard totalProducts={stats.totalProducts} drops={drops} />
-  }
-
-  return <GuestHome stats={stats} products={drops} />
+async function Drops({ pending }: { pending: ReturnType<typeof getHomepageDrops> }) {
+  return <HomeDropGrid products={await pending} />
 }
 
 export default async function Home() {
-  // No auth cookie returns immediately, so signed-out visitors never wait on getUser().
-  const signedIn = !!(await resolveUser(createClient()))
-
+  const pendingDrops = getHomepageDrops()
+  const user = await resolveUser(createClient())
+  const drops = (
+    <Suspense fallback={<DropGridSkeleton />}>
+      <Drops pending={pendingDrops} />
+    </Suspense>
+  )
   return (
     <Layout>
-      <HeroGridPattern
-        withGradient
-        variant="grid"
-        className="mask-[linear-gradient(to_bottom_right,rgba(255,255,255,0.5),transparent_100%)] md:mask-[linear-gradient(to_bottom_right,rgba(255,255,255,1.0),transparent_100%)]"
-      />
-
-      <main className="flex w-full flex-col items-center justify-center">
-        <Suspense fallback={signedIn ? <PersonalizedDashboardSkeleton /> : <GuestHomeSkeleton />}>
-          <HomeBody signedIn={signedIn} />
-        </Suspense>
+      <main className="w-full">
+        {user ? (
+          <PersonalizedDashboard>{drops}</PersonalizedDashboard>
+        ) : (
+          <GuestHome stats={getHomeStats()}>{drops}</GuestHome>
+        )}
       </main>
     </Layout>
   )

@@ -2,11 +2,10 @@ import "server-only"
 
 import { cache } from "react"
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache"
-import { createClient as createSupabaseClient } from "@supabase/supabase-js"
+import { createPublicClient } from "@/lib/supabase/public"
 
 import { createAdminClient } from "@/lib/supabase/server"
 import { brandStorageError } from "@/lib/brand/storage-error"
-import type { Database } from "@/types/supabase"
 import {
   BRAND_CACHE_TAG,
   BRAND_DEFAULTS,
@@ -19,29 +18,18 @@ import {
 
 const BRAND_REVALIDATE_SECONDS = 300
 
-/**
- * Cookie-less anon client: brand settings are public (RLS allows anon SELECT) and this lets the
- * read live inside `unstable_cache`, which cannot touch request cookies.
- */
-function createPublicClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  if (!url || !anonKey) return null
-  return createSupabaseClient<Database>(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } })
-}
-
 export type BrandSettingsSnapshot = { brand: BrandSettings; updatedAt: string | null }
 
 export async function getBrandSnapshot(): Promise<BrandSettingsSnapshot> {
-  const supabase = createPublicClient()
-  if (!supabase)
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
     throw new Error(
       "Brand storage is not configured. Check NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
     )
-  const { data, error } = await supabase
+  const { data, error } = await createPublicClient()
     .from("app_settings")
     .select("value,updated_at")
     .eq("key", BRAND_SETTINGS_KEY)
+    .abortSignal(AbortSignal.timeout(2500))
     .maybeSingle()
   if (error) throw brandStorageError(error)
   return { brand: mergeBrandSettings(data?.value), updatedAt: data?.updated_at ?? null }

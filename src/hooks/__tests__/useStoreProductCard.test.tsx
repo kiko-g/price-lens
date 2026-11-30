@@ -5,6 +5,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import type { ReactNode } from "react"
 import { toast } from "sonner"
 import { renderHook, act, waitFor } from "@testing-library/react"
+import { NextIntlClientProvider } from "next-intl"
+import messages from "../../../messages/en.json"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 
 import type { StoreProduct } from "@/types"
@@ -98,7 +100,11 @@ function createWrapper() {
   })
 
   return function Wrapper({ children }: { children: ReactNode }) {
-    return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    return (
+      <NextIntlClientProvider locale="en" messages={messages} timeZone="Europe/Lisbon">
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      </NextIntlClientProvider>
+    )
   }
 }
 

@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server"
-import { createClient } from "@/lib/supabase/server"
+import { createPublicClient } from "@/lib/supabase/public"
 import { queryStoreProductsQuick } from "@/lib/queries/store-products"
 import { isStoreProductsCacheEnabled, getCachedStoreProducts, setCachedStoreProducts } from "@/lib/kv"
+
+const CACHE_HEADERS = { "Cache-Control": "public, max-age=60, s-maxage=120, stale-while-revalidate=120" }
 
 /**
  * GET /api/store_products/quick?q=...&limit=7
@@ -28,7 +30,7 @@ export async function GET(req: NextRequest) {
             hasPreviousPage: false,
           },
         },
-        { status: 200, headers: { "Cache-Control": "private, max-age=60, stale-while-revalidate=120" } },
+        { status: 200, headers: CACHE_HEADERS },
       )
     }
 
@@ -40,12 +42,12 @@ export async function GET(req: NextRequest) {
       if (cached) {
         return NextResponse.json(cached, {
           status: 200,
-          headers: { "Cache-Control": "private, max-age=60, stale-while-revalidate=120" },
+          headers: CACHE_HEADERS,
         })
       }
     }
 
-    const supabase = createClient()
+    const supabase = createPublicClient()
     const result = await queryStoreProductsQuick(q, limit, supabase)
 
     if (result.error) {
@@ -59,7 +61,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json(payload, {
       status: 200,
-      headers: { "Cache-Control": "private, max-age=60, stale-while-revalidate=120" },
+      headers: CACHE_HEADERS,
     })
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Unknown error"

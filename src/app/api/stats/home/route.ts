@@ -15,6 +15,11 @@ export type LivePulse = {
 export async function GET() {
   try {
     const stats = await getHomeStats()
+    if (!stats.computedAt)
+      return NextResponse.json(
+        { error: "Snapshot unavailable" },
+        { status: 503, headers: { "Cache-Control": "no-store" } },
+      )
     const pulse: LivePulse = {
       totalProducts: stats.totalProducts,
       priceDropsToday: stats.priceDropsToday,

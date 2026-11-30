@@ -103,10 +103,13 @@ function paramsToSearchParams(params: StoreProductsQueryParams): Record<string, 
 /**
  * Fetches store products from the API
  */
-export async function fetchStoreProducts(params: StoreProductsQueryParams): Promise<StoreProductsQueryResult> {
+export async function fetchStoreProducts(
+  params: StoreProductsQueryParams,
+  signal?: AbortSignal,
+): Promise<StoreProductsQueryResult> {
   const searchParams = paramsToSearchParams(params)
 
-  const response = await axios.get("/api/store_products", { params: searchParams })
+  const response = await axios.get("/api/store_products", { params: searchParams, signal })
 
   if (response.status !== 200) {
     throw new Error("Failed to fetch products")
@@ -132,9 +135,15 @@ export async function fetchStoreProducts(params: StoreProductsQueryParams): Prom
 /**
  * Fast path for quick/header search. Uses /api/store_products/quick (name-only, no auth).
  */
-export async function fetchQuickStoreProducts(query: string, limit: number): Promise<StoreProductsQueryResult> {
+export async function fetchQuickStoreProducts(
+  query: string,
+  limit: number,
+  signal?: AbortSignal,
+): Promise<StoreProductsQueryResult> {
   const response = await axios.get("/api/store_products/quick", {
     params: { q: query.trim(), limit },
+    signal,
+    timeout: 10000,
   })
 
   if (response.status !== 200) {
@@ -213,11 +222,10 @@ export function useStoreProducts(params: StoreProductsQueryParams = {}, options:
 
   const query = useQuery({
     queryKey,
-    queryFn: () => fetchStoreProducts(params),
+    queryFn: ({ signal }) => fetchStoreProducts(params, signal),
     enabled,
     staleTime,
     refetchOnWindowFocus,
-    refetchOnReconnect: false,
     initialData,
     placeholderData: keepPreviousData,
   })

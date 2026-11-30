@@ -1,5 +1,6 @@
 "use client"
 
+import { rememberCatalogPage, useSaveCatalogPage } from "@/hooks/useSaveCatalogPage"
 import { useCallback, useEffect, useMemo, useRef, useState, startTransition, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
@@ -185,7 +186,11 @@ export function StoreProductsShowcase({ limit = 20, children }: StoreProductsSho
   const [mobileExtraProducts, setMobileExtraProducts] = useState<
     import("@/hooks/useStoreProducts").StoreProductWithMeta[]
   >([])
+  useSaveCatalogPage(products)
   const [mobilePage, setMobilePage] = useState(1)
+  const [pageFailed, setPageFailed] = useState(false)
+  const pageRequest = useRef<AbortController | null>(null)
+  const tCommon = useTranslations("common")
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [mobileHasMore, setMobileHasMore] = useState(true)
   const [showLoadingMoreUi, setShowLoadingMoreUi] = useState(false)
@@ -213,14 +218,19 @@ export function StoreProductsShowcase({ limit = 20, children }: StoreProductsSho
         orderByPriority: urlState.orderByPriority,
         onlyAvailable: urlState.onlyAvailable,
         onlyDiscounted: urlState.onlyDiscounted,
+        priceMin: urlState.priceMin,
+        priceMax: urlState.priceMax,
         brand: urlState.brand,
       }),
     [urlState],
   )
 
+  useEffect(() => () => pageRequest.current?.abort(), [filterIdentity])
+
   const prevFilterIdentity = useRef(filterIdentity)
   useEffect(() => {
     if (prevFilterIdentity.current !== filterIdentity) {
+      setPageFailed(false)
       setMobileExtraProducts([])
       setMobilePage(1)
       setMobileHasMore(true)
@@ -236,25 +246,38 @@ export function StoreProductsShowcase({ limit = 20, children }: StoreProductsSho
   }, [pagination, mobilePage])
 
   const handleLoadMore = useCallback(async () => {
-    if (isLoadingMore || !mobileHasMore) return
+    if (pageRequest.current || !mobileHasMore) return
+    const controller = new AbortController()
+    pageRequest.current = controller
+    setPageFailed(false)
     const nextPage = mobilePage + 1
     setIsLoadingMore(true)
     try {
       const nextParams = buildQueryParams({ ...urlState, page: nextPage }, limit)
-      const result = await fetchStoreProducts(nextParams)
+      const result = await fetchStoreProducts(nextParams, controller.signal)
+      if (controller.signal.aborted) return
       setMobileExtraProducts((prev) => [...prev, ...result.data])
+      rememberCatalogPage(result.data)
       setMobilePage(nextPage)
       setMobileHasMore(result.pagination.hasNextPage)
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        console.warn("[catalog] Next page failed", error)
+        setPageFailed(true)
+      }
     } finally {
+      pageRequest.current = null
       setIsLoadingMore(false)
     }
-  }, [isLoadingMore, mobileHasMore, mobilePage, urlState, limit])
+  }, [mobileHasMore, mobilePage, urlState, limit])
 
   // On mobile: page-1 products + accumulated extra pages. On desktop: just current page.
   const displayProducts = isDesktop ? products : [...products, ...mobileExtraProducts]
 
   // Pull-to-refresh (mobile only)
   const handlePullRefresh = useCallback(async () => {
+    pageRequest.current?.abort()
+    setPageFailed(false)
     setMobileExtraProducts([])
     setMobilePage(1)
     setMobileHasMore(true)
@@ -570,7 +593,7 @@ export function StoreProductsShowcase({ limit = 20, children }: StoreProductsSho
 
   // Auto-load more on mobile when sentinel scrolls into view
   useEffect(() => {
-    if (isDesktop || !mobileHasMore) return
+    if (isDesktop || !mobileHasMore || pageFailed || isFetching) return
     const sentinel = sentinelRef.current
     if (!sentinel) return
     const observer = new IntersectionObserver(
@@ -583,7 +606,7 @@ export function StoreProductsShowcase({ limit = 20, children }: StoreProductsSho
     )
     observer.observe(sentinel)
     return () => observer.disconnect()
-  }, [isDesktop, mobileHasMore, isLoadingMore, isLoading, handleLoadMore])
+  }, [isDesktop, mobileHasMore, pageFailed, isFetching, isLoadingMore, isLoading, handleLoadMore])
 
   const activeFilterCount = useMemo(() => {
     let count = 0
@@ -662,7 +685,7 @@ export function StoreProductsShowcase({ limit = 20, children }: StoreProductsSho
     return parts.length > 0 ? parts.join(" • ") : "No filters applied (all products)"
   }, [urlState, selectedOrigins, selectedPriorities, selectedSources])
 
-  if (isError) {
+  if (isError && !hasResults) {
     return (
       <div className="flex flex-1 items-start justify-center">
         <ErrorStateView error={error} onRetry={() => refetch()} />
@@ -1242,32 +1265,17 @@ export function StoreProductsShowcase({ limit = 20, children }: StoreProductsSho
             {/* Products grid with loading overlay */}
             <div className="relative">
               {showOverlay && (
-                <>
-                  <div className="bg-background/60 absolute inset-0 z-10 hidden items-start justify-center pt-24 backdrop-blur-[2px] lg:flex">
-                    <div className="bg-background flex flex-col items-center gap-1 rounded-lg border px-4 py-3 shadow-lg">
-                      <div className="flex items-center gap-2">
-                        <Loader2Icon className="h-4 w-4 animate-spin" />
-                        <span className="text-sm font-medium">
-                          {showSlowLoadMessage ? tShowcase("slowLoad") : tShowcase("loadingShort")}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="absolute inset-0 z-10 lg:hidden">
-                    <div className="absolute inset-x-0 top-0 h-1 overflow-hidden">
-                      <div className="bg-primary h-full w-1/3 animate-[progressSlide_1s_ease-in-out_infinite] rounded-full" />
-                    </div>
-                    <div className="bg-background/40 absolute inset-0" />
-                  </div>
-                </>
+                <div role="status" className="pointer-events-none absolute inset-x-0 top-0 z-10 h-1 overflow-hidden">
+                  <span className="sr-only">
+                    {showSlowLoadMessage ? tShowcase("slowLoad") : tShowcase("loadingShort")}
+                  </span>
+                  <div className="bg-primary h-full w-1/3 motion-safe:animate-[progressSlide_1s_ease-in-out_infinite]" />
+                </div>
               )}
-
-              <ProductGridWrapper
-                className={cn("w-full transition-opacity duration-200", showOverlay && "pointer-events-none")}
-              >
+              <ProductGridWrapper className="w-full">
                 {displayProducts.flatMap((product, idx) => {
                   const nodes: ReactNode[] = [
-                    <StoreProductCard key={product.id} sp={product} imagePriority={isDesktop ? idx < 20 : idx < 10} />,
+                    <StoreProductCard key={product.id} sp={product} imagePriority={idx < 2} />,
                   ]
                   if (!isDesktop && (idx + 1) % limit === 0 && idx + 1 < displayProducts.length) {
                     nodes.push(<ProductBatchMilestone key={`batch-${idx + 1}`} loaded={idx + 1} />)
@@ -1294,7 +1302,16 @@ export function StoreProductsShowcase({ limit = 20, children }: StoreProductsSho
             <div className="my-6 flex flex-col items-center gap-3 lg:hidden">
               {mobileHasMore ? (
                 <>
-                  <div ref={sentinelRef} className="h-px w-full" aria-hidden />
+                  {pageFailed ? (
+                    <div role="status" className="flex items-center gap-3 text-sm">
+                      {tCommon("states.error")}
+                      <button type="button" className="min-h-11 underline" onClick={handleLoadMore}>
+                        {tCommon("actions.retry")}
+                      </button>
+                    </div>
+                  ) : (
+                    <div ref={sentinelRef} className="h-px w-full" aria-hidden />
+                  )}
                   {showLoadingMoreUi && (
                     <div className="text-muted-foreground flex items-center gap-2">
                       <Loader2Icon className="h-4 w-4 animate-spin" />

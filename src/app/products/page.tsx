@@ -210,13 +210,6 @@ export default async function StoreProductsPage({ searchParams }: PageProps) {
     queryFn: () => fetchWithCache(queryParams),
   })
 
-  // Safety net: if server prefetch returned 0 rows (transient issue or error
-  // that slipped through), evict it so the client refetches via the API route
-  const prefetchedResult = queryClient.getQueryData<StoreProductsQueryResult>(queryKey)
-  if (!prefetchedResult || prefetchedResult.data.length === 0) {
-    queryClient.removeQueries({ queryKey })
-  }
-
   return (
     <main className="lg:h-[calc(100dvh-var(--header-height))] lg:overflow-hidden">
       <HideFooter />

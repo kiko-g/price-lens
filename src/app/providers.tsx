@@ -13,7 +13,7 @@ function makeQueryClient() {
       queries: {
         staleTime: 1000 * 60 * 5, // 5 minutes
         refetchOnWindowFocus: false,
-        refetchOnReconnect: false,
+        refetchOnReconnect: true,
       },
     },
   })
@@ -72,12 +72,6 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const previousPathname = usePrevious(pathname)
   const queryClient = getQueryClient()
-
-  useEffect(() => {
-    const el = document.getElementById("__splash")
-    if (!el) return
-    el.setAttribute("data-hidden", "")
-  }, [])
 
   return (
     <AppContext.Provider value={{ previousPathname }}>

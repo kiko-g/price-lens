@@ -663,6 +663,7 @@
       "browse": "Explorar"
     },
     "freshness": {
+      "asOf": "Atualizado em {date}",
       "justNow": "Atualizado agora",
       "hoursAgo": "Atualizado há {hours}h",
       "today": "Atualizado hoje",
@@ -959,6 +960,7 @@
       "title": "Depósito Volta reembolsável na devolução da embalagem"
     },
     "freshness": {
+      "asOf": "Atualizado em {date}",
       "trigger": "Verificado {time}",
       "ariaLabel": "Detalhes da verificação de preço. Última verificação {time}.",
       "title": "Última verificação do preço",
@@ -1681,6 +1683,9 @@
     "recent": "Pesquisas recentes",
     "productResults": "Resultados",
     "popular": "Produtos populares",
+    "unavailable": "A pesquisa está indisponível.",
+    "retry": "Tentar novamente",
+    "savedPrices": "Consultar preços guardados",
     "noProducts": "Sem resultados",
     "removeRecent": "Remover {query} das pesquisas recentes"
   }

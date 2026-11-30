@@ -58,7 +58,6 @@ export function useStoreProductById(id: string) {
     queryFn: () => getStoreProduct(id),
     staleTime: 1000 * 60 * 5, // 5 minutes
     refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
   })
 }
 
@@ -86,7 +85,6 @@ export function useRelatedStoreProducts(id: string, limit: number = 8) {
     queryFn: () => getRelatedStoreProducts(id, limit),
     staleTime: 1000 * 60 * 5, // 5 minutes
     refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
   })
 }
 
@@ -96,7 +94,6 @@ export function useIdenticalStoreProducts(id: string, limit: number = 8) {
     queryFn: () => getIdenticalCrossStoreProducts(id, limit),
     staleTime: 1000 * 60 * 5, // 5 minutes
     refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
   })
 }
 
@@ -126,7 +123,6 @@ export function useStoreProductCategories() {
     queryFn: () => getStoreProductCategories(),
     staleTime: 1000 * 60 * 5, // 5 minutes
     refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
   })
 }
 
@@ -222,6 +218,5 @@ export function useAllProductsWithPrices(productIds: string[]) {
     },
     staleTime: 1000 * 60 * 5, // 5 minutes
     refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
   })
 }

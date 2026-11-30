@@ -1,31 +1,13 @@
-"use client"
+import { getTranslations } from "next-intl/server"
+import { Skeleton } from "@/components/ui/skeleton"
 
-// Brand splash shown while route segments stream in. Reads the brand from the server-seeded
-// provider (no translations: the next-intl provider may not have hydrated yet).
-
-import { useBrand } from "@/contexts/BrandContext"
-import { LinceMark } from "@/components/icons/LinceMark"
-
-export default function RootLoading() {
-  const brand = useBrand()
-
+export default async function RootLoading() {
+  const t = await getTranslations("common.states")
   return (
-    <div
-      className="bg-background fixed inset-0 z-9999 flex min-h-svh w-full flex-col items-center justify-center"
-      role="status"
-      // eslint-disable-next-line @formatjs/no-literal-string-in-jsx -- rendered before next-intl hydrates
-      aria-label="Loading"
-    >
-      <div className="flex animate-[fadeInScale_0.6s_ease-out_both] flex-col items-center gap-5">
-        <LinceMark {...brand.mark} className="size-16" />
-        <span className="text-foreground text-lg font-bold tracking-tight">{brand.displayName}</span>
-      </div>
-
-      <div className="absolute bottom-16 flex items-center gap-1.5">
-        <div className="bg-foreground/30 size-1.5 animate-[dotPulse_1.4s_ease-in-out_infinite] rounded-full" />
-        <div className="bg-foreground/30 size-1.5 animate-[dotPulse_1.4s_ease-in-out_0.2s_infinite] rounded-full" />
-        <div className="bg-foreground/30 size-1.5 animate-[dotPulse_1.4s_ease-in-out_0.4s_infinite] rounded-full" />
-      </div>
+    <div className="mx-auto w-full max-w-7xl space-y-4 p-4 sm:p-8" role="status" aria-busy="true">
+      <span className="sr-only">{t("loading")}</span>
+      <Skeleton className="h-9 w-2/3 max-w-sm" />
+      <Skeleton className="h-12 w-full max-w-xl" />
     </div>
   )
 }

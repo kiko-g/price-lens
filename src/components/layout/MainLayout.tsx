@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation"
 import { Suspense } from "react"
+import { OfflineNotice } from "@/components/pwa/OfflineNotice"
 import { Header } from "./Header"
 import { AppSidebar } from "./AppSidebar"
 import { BottomNav } from "./BottomNav"
@@ -34,6 +35,7 @@ export function MainLayout({ children, sidebarDefaultCollapsed = false }: MainLa
       <AppSidebar defaultCollapsed={sidebarDefaultCollapsed} />
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
         <Header />
+        <OfflineNotice />
         <div className="flex flex-1 flex-col pb-[calc(7.25rem+env(safe-area-inset-bottom,0px))] lg:pb-0 [@media(display-mode:standalone)]:pb-25">
           {children}
         </div>

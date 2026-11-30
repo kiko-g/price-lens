@@ -17,6 +17,9 @@ export default function ProductsError({ error, reset }: { error: Error & { diges
       <Button variant="outline" size="sm" onClick={reset}>
         {t("common.actions.retry")}
       </Button>
+      <a className="inline-flex min-h-11 items-center text-sm underline" href="/offline">
+        {t("search.savedPrices")}
+      </a>
     </div>
   )
 }
