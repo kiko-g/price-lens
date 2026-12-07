@@ -2,12 +2,19 @@ import { ACTIVE_PRIORITIES, PRIORITY_REFRESH_HOURS } from "@/lib/business/priori
 import { DAILY_SCRAPE_BUDGET, LANE_SHARES } from "@/lib/business/scrape-budget"
 import { StoreOrigin } from "@/lib/scrapers/types"
 
-/** Stores the scheduler scrapes. Everything else keeps its last confirmed prices. */
+/** Stores the scheduler scrapes fully. */
 export const SCRAPING_ORIGINS: readonly StoreOrigin[] = [StoreOrigin.Auchan, StoreOrigin.PingoDoce]
 
-export const PAUSED_ORIGINS: readonly { originId: StoreOrigin; reason: string }[] = [
-  { originId: StoreOrigin.Continente, reason: "Cloudflare has returned 403 to Vercel since 25 Nov 2026" },
+/**
+ * Stores scraped only for demand products, a few per run, and skipped entirely for
+ * `BLOCK_COOLDOWN_HOURS` after any 403. Their other products keep the last confirmed prices.
+ */
+export const LIMITED_ORIGINS: readonly { originId: StoreOrigin; reason: string }[] = [
+  { originId: StoreOrigin.Continente, reason: "Cloudflare blocked Vercel from 20–25 Nov 2026" },
 ]
+
+export const LIMITED_ORIGIN_MAX_PER_RUN = 5
+export const BLOCK_COOLDOWN_HOURS = 24
 
 /** Favorited, recently viewed, and homepage-drop products refresh at this cadence. */
 export const DEMAND_REFRESH_HOURS = 24

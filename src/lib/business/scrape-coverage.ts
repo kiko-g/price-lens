@@ -1,6 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { ACTIVE_PRIORITIES } from "@/lib/business/priority"
-import { computeRefreshPolicy, SCRAPING_ORIGINS, type RefreshPolicy } from "@/lib/business/scrape-policy"
+import {
+  BLOCK_COOLDOWN_HOURS,
+  computeRefreshPolicy,
+  LIMITED_ORIGINS,
+  SCRAPING_ORIGINS,
+  type RefreshPolicy,
+} from "@/lib/business/scrape-policy"
 import { getHomepageDrops } from "@/lib/queries/homepage-drops"
 import type { Database } from "@/types/supabase"
 
@@ -81,6 +87,32 @@ export async function fetchTrackedCountsByPriority(supabase: SupabaseClient<Data
     }),
   )
   return Object.fromEntries(entries)
+}
+
+/**
+ * Limited stores that answered 403 within the cooldown. A failed lookup counts as
+ * blocked so an outage in this check can never turn into a burst of requests.
+ */
+export async function fetchBlockedLimitedOrigins(supabase: SupabaseClient<Database>, now: Date): Promise<number[]> {
+  const cutoff = new Date(now.getTime() - BLOCK_COOLDOWN_HOURS * 60 * 60 * 1000).toISOString()
+
+  const blocked = await Promise.all(
+    LIMITED_ORIGINS.map(async ({ originId }) => {
+      const { count, error } = await supabase
+        .from("store_products")
+        .select("id", { count: "exact", head: true })
+        .eq("origin_id", originId)
+        .eq("last_http_status", 403)
+        .gte("scraped_at", cutoff)
+
+      if (error) {
+        console.error(`[ScrapeCoverage] 403 lookup failed for origin ${originId}, treating as blocked:`, error)
+        return originId
+      }
+      return (count ?? 0) > 0 ? originId : null
+    }),
+  )
+  return blocked.filter((id): id is number => id !== null)
 }
 
 export type ScrapeCoverage = {

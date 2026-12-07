@@ -12,8 +12,12 @@ import {
 } from "@/lib/qstash"
 import { analyzeSchedulerCapacity } from "@/lib/business/priority"
 import { getLaneQuotasPerRun } from "@/lib/business/scrape-budget"
-import { resolveScrapeCoverage, type ScrapeCoverage } from "@/lib/business/scrape-coverage"
-import { computeRefreshPolicy } from "@/lib/business/scrape-policy"
+import {
+  fetchBlockedLimitedOrigins,
+  resolveScrapeCoverage,
+  type ScrapeCoverage,
+} from "@/lib/business/scrape-coverage"
+import { computeRefreshPolicy, LIMITED_ORIGINS } from "@/lib/business/scrape-policy"
 import { persistSchedulerRun } from "@/lib/business/scheduler-runs"
 import {
   buildLaneFillStats,
@@ -71,6 +75,14 @@ export async function GET(req: NextRequest) {
       `[Scheduler] Refresh policy: ${demandIds.length} demand products daily, maintenance stretched ×${policy.stretchFactor.toFixed(1)} (${JSON.stringify(policy.refreshHours)}h)`,
     )
 
+    const blockedOrigins = await fetchBlockedLimitedOrigins(supabase, now)
+    const unblockedLimitedOrigins = LIMITED_ORIGINS.map((o) => o.originId).filter(
+      (id) => !blockedOrigins.includes(id),
+    )
+    if (blockedOrigins.length > 0) {
+      console.warn(`[Scheduler] Skipping limited origins after recent 403s: ${blockedOrigins.join(", ")}`)
+    }
+
     const capacityAnalysis = analyzeSchedulerCapacity(
       coverage.countsByPriority,
       WORKER_BATCH_SIZE,
@@ -90,7 +102,7 @@ export async function GET(req: NextRequest) {
     )
 
     const [slaResult, healingResult, longTailResult] = await Promise.all([
-      fetchSlaLaneProducts(supabase, now, laneQuotas.sla, policy.refreshHours, demandIds),
+      fetchSlaLaneProducts(supabase, now, laneQuotas.sla, policy.refreshHours, demandIds, unblockedLimitedOrigins),
       fetchHealingLaneProducts(supabase, now, laneQuotas.healing),
       fetchLongTailLaneProducts(supabase, laneQuotas.longTail),
     ])
@@ -100,7 +112,9 @@ export async function GET(req: NextRequest) {
       `[Scheduler] Lane fill: SLA ${laneFill.sla.filled}/${laneFill.sla.requested} (backlog ${laneFill.sla.backlog ?? "?"}) | healing ${laneFill.healing.filled}/${laneFill.healing.requested} | long_tail ${laneFill.long_tail.filled}/${laneFill.long_tail.requested}`,
     )
 
-    console.log(`[Scheduler] Demand products queued this run: ${slaResult.demandCount}`)
+    console.log(
+      `[Scheduler] Demand products queued this run: ${slaResult.demandCount} (+${slaResult.limitedCount} from limited origins)`,
+    )
 
     const slaSorted = sortSlaByUrgency(slaResult.products, now, policy.refreshHours)
     const productsToSchedule = buildScheduleQueue(
