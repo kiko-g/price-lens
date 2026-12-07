@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
-import { ACTIVE_PRIORITIES, PRIORITY_REFRESH_HOURS } from "@/lib/business/priority"
+import { ACTIVE_PRIORITIES } from "@/lib/business/priority"
 import type { ScrapeLane } from "@/lib/business/scrape-budget"
+import { fetchAllFavoriteProductIds } from "@/lib/business/scrape-coverage"
+import { DEMAND_REFRESH_HOURS, MAX_DEMAND_IDS_PER_QUERY, SCRAPING_ORIGINS } from "@/lib/business/scrape-policy"
 import {
   isScrapeableLaneProduct,
   isScrapeableSchedulerProduct,
@@ -10,7 +12,6 @@ import {
   type ScrapeableLaneProduct,
   type SchedulerProductRow,
 } from "@/lib/business/scheduler-product"
-import { StoreOrigin } from "@/lib/scrapers/types"
 import type { Database } from "@/types/supabase"
 
 export { SCHEDULER_COLUMNS, type LaneProduct, type SchedulerProductRow } from "@/lib/business/scheduler-product"
@@ -20,34 +21,8 @@ type LaneFetchResult = {
   backlogSize: number | null
 }
 
-const FAVORITES_PAGE_SIZE = 900
 const RECHECK_CUTOFF_DAYS = 3
-
-async function fetchAllFavoriteProductIds(supabase: SupabaseClient<Database>): Promise<number[]> {
-  const ids: number[] = []
-  let lastId = 0
-
-  while (true) {
-    const { data, error } = await supabase
-      .from("user_favorites")
-      .select("id, store_product_id")
-      .gt("id", lastId)
-      .order("id")
-      .limit(FAVORITES_PAGE_SIZE)
-
-    if (error) {
-      console.error("[Scheduler] Failed to paginate user_favorites:", error)
-      break
-    }
-    if (!data?.length) break
-
-    ids.push(...data.map((row) => row.store_product_id))
-    lastId = data[data.length - 1]!.id
-    if (data.length < FAVORITES_PAGE_SIZE) break
-  }
-
-  return [...new Set(ids)]
-}
+const HOUR_MS = 60 * 60 * 1000
 
 async function fetchViewedUnavailableIds(supabase: SupabaseClient<Database>, limit: number): Promise<number[]> {
   // product_views exists in production but is not yet in generated Database types
@@ -76,16 +51,56 @@ function dedupeById(products: LaneProduct[]): LaneProduct[] {
   return result
 }
 
-/** Lane A — overdue P5..P2 available products, urgency-sorted by caller. */
-export async function fetchSlaLaneProducts(
+/** Stale demand products (favorites, recent views, homepage drops) in scraped stores. */
+async function fetchStaleDemandProducts(
   supabase: SupabaseClient<Database>,
   now: Date,
+  demandIds: number[],
+  limit: number,
+): Promise<LaneFetchResult> {
+  if (demandIds.length === 0 || limit <= 0) {
+    return { products: [], backlogSize: 0 }
+  }
+
+  const staleCutoff = new Date(now.getTime() - DEMAND_REFRESH_HOURS * HOUR_MS).toISOString()
+  const retryCutoff = new Date(now.getTime() - (DEMAND_REFRESH_HOURS - 4) * HOUR_MS).toISOString()
+
+  const { data, count, error } = await supabase
+    .from("store_products")
+    .select(SCHEDULER_COLUMNS, { count: "exact" })
+    .in("id", demandIds.slice(0, MAX_DEMAND_IDS_PER_QUERY))
+    .in("origin_id", [...SCRAPING_ORIGINS])
+    .or(`updated_at.is.null,updated_at.lt.${staleCutoff}`)
+    .or(`scraped_at.is.null,scraped_at.lt.${retryCutoff}`)
+    .not("url", "is", null)
+    .eq("available", true)
+    .order("updated_at", { ascending: true, nullsFirst: true })
+    .limit(limit)
+
+  if (error) {
+    console.error("[Scheduler] Demand query error:", error)
+    return { products: [], backlogSize: null }
+  }
+
+  return {
+    products: parseSchedulerProductRows(data)
+      .filter(isScrapeableSchedulerProduct)
+      .map((row) => ({ ...row, lane: "sla" as const })),
+    backlogSize: count,
+  }
+}
+
+/** Category maintenance — overdue P5..P2 available products against the budget-fitted intervals. */
+async function fetchOverdueMaintenanceProducts(
+  supabase: SupabaseClient<Database>,
+  now: Date,
+  refreshHours: Record<number, number>,
   limit: number,
 ): Promise<LaneFetchResult> {
   const orConditions = ACTIVE_PRIORITIES.map((priority) => {
-    const thresholdHours = PRIORITY_REFRESH_HOURS[priority]
+    const thresholdHours = refreshHours[priority]
     if (!thresholdHours) return null
-    const cutoffTime = new Date(now.getTime() - thresholdHours * 60 * 60 * 1000).toISOString()
+    const cutoffTime = new Date(now.getTime() - thresholdHours * HOUR_MS).toISOString()
     return `and(priority.eq.${priority},or(updated_at.lt.${cutoffTime},updated_at.is.null))`
   }).filter(Boolean)
 
@@ -96,10 +111,9 @@ export async function fetchSlaLaneProducts(
   const { data, count, error } = await supabase
     .from("store_products")
     .select(SCHEDULER_COLUMNS, { count: "exact" })
-    // Continente is returning 403s. Leave its last confirmed observations intact.
-    .in("origin_id", [StoreOrigin.Auchan, StoreOrigin.PingoDoce])
+    .in("origin_id", [...SCRAPING_ORIGINS])
     .or(orConditions.join(","))
-    .or(`scraped_at.is.null,scraped_at.lt.${new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString()}`)
+    .or(`scraped_at.is.null,scraped_at.lt.${new Date(now.getTime() - 24 * HOUR_MS).toISOString()}`)
     .not("url", "is", null)
     .eq("available", true)
     .in("priority", [...ACTIVE_PRIORITIES])
@@ -109,16 +123,43 @@ export async function fetchSlaLaneProducts(
     .limit(limit)
 
   if (error) {
-    console.error("[Scheduler] SLA lane query error:", error)
+    console.error("[Scheduler] Maintenance query error:", error)
     return { products: [], backlogSize: null }
   }
 
   return {
-    products: parseSchedulerProductRows(data).filter(isScrapeableSchedulerProduct).map((row) => ({
-      ...row,
-      lane: "sla" as const,
-    })),
+    products: parseSchedulerProductRows(data)
+      .filter(isScrapeableSchedulerProduct)
+      .map((row) => ({ ...row, lane: "sla" as const })),
     backlogSize: count,
+  }
+}
+
+/** Lane A — stale demand products first, then overdue category maintenance. Urgency-sorted by caller. */
+export async function fetchSlaLaneProducts(
+  supabase: SupabaseClient<Database>,
+  now: Date,
+  limit: number,
+  refreshHours: Record<number, number>,
+  demandIds: number[],
+): Promise<LaneFetchResult & { demandCount: number }> {
+  const demand = await fetchStaleDemandProducts(supabase, now, demandIds, limit)
+  const maintenance = await fetchOverdueMaintenanceProducts(
+    supabase,
+    now,
+    refreshHours,
+    limit - demand.products.length,
+  )
+
+  const backlogSize =
+    demand.backlogSize === null || maintenance.backlogSize === null
+      ? null
+      : demand.backlogSize + maintenance.backlogSize
+
+  return {
+    products: dedupeById([...demand.products, ...maintenance.products]),
+    backlogSize,
+    demandCount: demand.products.length,
   }
 }
 
