@@ -20,7 +20,6 @@ import { MainLayout } from "@/components/layout/MainLayout"
 import { APP_SIDEBAR_COOKIE } from "@/lib/app-shell"
 import { DARK_CHROME_COLOR, LIGHT_CHROME_COLOR } from "@/lib/theme-chrome"
 import { ServiceWorkerRegistration } from "@/components/pwa/ServiceWorkerRegistration"
-import { PWAInstallPrompt } from "@/components/pwa/PWAInstallPrompt"
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -129,7 +128,6 @@ export default async function RootLayout({
             <Providers>
               <Analytics />
               <ServiceWorkerRegistration />
-              <PWAInstallPrompt />
               <MainLayout sidebarDefaultCollapsed={sidebarDefaultCollapsed}>{children}</MainLayout>
               <Toaster />
             </Providers>

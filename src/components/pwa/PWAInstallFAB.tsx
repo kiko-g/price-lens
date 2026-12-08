@@ -10,11 +10,13 @@ const PULSE_SESSION_KEY = "pwa-fab-pulsed"
 interface PWAInstallFABProps {
   visible: boolean
   forceDesktop?: boolean
+  /** Rendered inside the bottom stack so it hides with the nav. */
+  embedded?: boolean
   onClick: () => void
   onDismiss: () => void
 }
 
-export function PWAInstallFAB({ visible, forceDesktop, onClick, onDismiss }: PWAInstallFABProps) {
+export function PWAInstallFAB({ visible, forceDesktop, embedded = false, onClick, onDismiss }: PWAInstallFABProps) {
   const [mounted, setMounted] = useState(false)
   const [animateIn, setAnimateIn] = useState(false)
   const [pulse, setPulse] = useState(false)
@@ -52,8 +54,10 @@ export function PWAInstallFAB({ visible, forceDesktop, onClick, onDismiss }: PWA
   return (
     <div
       className={cn(
-        "fixed bottom-4 left-4 z-40 flex items-center gap-1.5",
-        !forceDesktop && "md:hidden",
+        embedded
+          ? "absolute bottom-full left-3 z-10 mb-3 flex items-center gap-1.5"
+          : "fixed bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] left-4 z-40 flex items-center gap-1.5",
+        !forceDesktop && "lg:hidden",
         "transition-all duration-300 ease-out",
         animateIn ? "translate-y-0 scale-100 opacity-100" : "translate-y-4 scale-75 opacity-0",
       )}

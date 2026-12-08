@@ -5,7 +5,8 @@ import { Suspense } from "react"
 import { OfflineNotice } from "@/components/pwa/OfflineNotice"
 import { Header } from "./Header"
 import { AppSidebar } from "./AppSidebar"
-import { BottomNav } from "./BottomNav"
+import { MobileBottomStack } from "./MobileBottomStack"
+import { PWAInstallPrompt } from "@/components/pwa/PWAInstallPrompt"
 import { ControlledFooter } from "./ControlledFooter"
 import { EdgeSwipeBack } from "./EdgeSwipeBack"
 import { ScrollToTop } from "./ScrollToTop"
@@ -25,7 +26,13 @@ export function MainLayout({ children, sidebarDefaultCollapsed = false }: MainLa
   const pathname = usePathname()
   const isAdmin = pathname.startsWith("/admin")
 
-  if (isAdmin) return <>{children}</>
+  if (isAdmin)
+    return (
+      <>
+        <PWAInstallPrompt />
+        {children}
+      </>
+    )
 
   return (
     <div data-app-shell className="flex min-h-dvh w-full">
@@ -38,10 +45,12 @@ export function MainLayout({ children, sidebarDefaultCollapsed = false }: MainLa
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
         <Header />
         <OfflineNotice />
-        <div className="flex flex-1 flex-col pb-[calc(8rem+env(safe-area-inset-bottom,0px))] lg:pb-0">{children}</div>
+        <div className="flex flex-1 flex-col pb-[var(--mobile-bottom-stack,calc(8rem+env(safe-area-inset-bottom,0px)))] lg:pb-0">
+          {children}
+        </div>
         <ControlledFooter />
       </div>
-      <BottomNav />
+      <MobileBottomStack />
     </div>
   )
 }
