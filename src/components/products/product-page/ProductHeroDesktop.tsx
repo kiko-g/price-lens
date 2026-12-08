@@ -60,6 +60,7 @@ export function ProductHeroDesktop({ sp, asideBelowBarcode, children }: ProductH
           {sp.image ? (
             <Image
               fill
+              unoptimized
               src={resolveImageUrlForPage(sp.image, 800)}
               alt={sp.name}
               className={cn(
