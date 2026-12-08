@@ -98,7 +98,9 @@ export function CategoryBreadcrumb({ sp, className }: CategoryBreadcrumbProps) {
 function BreadcrumbSegment({ segment, isLast }: { segment: CategorySegment; isLast: boolean }) {
   const baseClass = cn(
     "truncate transition-colors hover:underline border rounded-md px-1.5 py-px",
-    isLast ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground",
+    isLast
+      ? "text-foreground font-semibold bg-secondary/20 dark:bg-secondary/30 dark:border-secondary/40 border-secondary/30"
+      : "text-muted-foreground hover:text-foreground bg-secondary/10 dark:bg-secondary/20 dark:border-secondary/30 border-secondary/20",
   )
 
   if (segment.href) {

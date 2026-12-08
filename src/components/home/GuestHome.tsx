@@ -34,8 +34,8 @@ async function MarketSummary({ pending }: { pending: Promise<HomeStats> }) {
 export async function GuestHome({ stats, children }: { stats: Promise<HomeStats>; children: ReactNode }) {
   const t = await getTranslations("home.hero")
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-7 px-4 py-5 sm:gap-9 lg:px-8 lg:py-8">
-      <section className="border-border border-b pt-3 pb-7 sm:pt-5 sm:pb-9">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-5 sm:gap-9 lg:px-8 lg:py-8">
+      <section className="pt-3 pb-3 sm:pt-5 sm:pb-5">
         <div>
           <h1 className="text-foreground max-w-3xl text-4xl leading-[1.03] font-bold tracking-[-0.045em] text-balance sm:text-5xl xl:text-6xl">
             {t.rich("title", { em: HeroEmphasis })}
