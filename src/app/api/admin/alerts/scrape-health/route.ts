@@ -23,7 +23,7 @@ const STATE_KEY = "scrape_health"
  *
  * Signals: scrape success rate, overdue products per scraped store against the
  * budget-fitted refresh intervals, demand-product freshness, and HTTP 403 spikes.
- * Paused stores are listed but never alert.
+ * Limited stores (e.g. Continente) are listed but never alert.
  *
  * Notifies on a new or changed problem, once a day while it persists, and once when
  * it clears. Last notification lives in `app_settings` under `scrape_health`.
@@ -63,7 +63,7 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     status: report.severity,
     alerts: report.alerts,
-    paused: report.paused,
+    limited: report.limited,
     refreshPolicy: report.policy,
     notification: decision,
     delivered,
@@ -121,12 +121,12 @@ async function deliver(decision: Exclude<NotificationDecision, null>, report: He
 type Message = { title: string; lines: { tone: "critical" | "warn" | "info"; text: string }[] }
 
 function formatMessage(decision: Exclude<NotificationDecision, null>, report: HealthReport, brandName: string): Message {
-  const pausedLines = report.paused.map((p) => ({ tone: "info" as const, text: `[PAUSED] ${p.store}: ${p.reason}` }))
+  const limitedLines = report.limited.map((l) => ({ tone: "info" as const, text: `[LIMITED] ${l.store}: ${l.note}` }))
 
   if (decision === "resolved") {
     return {
       title: `✅ ${brandName} scrape health: recovered`,
-      lines: [{ tone: "info", text: "All scrape health checks are passing again." }, ...pausedLines],
+      lines: [{ tone: "info", text: "All scrape health checks are passing again." }, ...limitedLines],
     }
   }
 
@@ -136,7 +136,7 @@ function formatMessage(decision: Exclude<NotificationDecision, null>, report: He
     title: `${emoji} ${brandName} scrape health: ${report.severity.toUpperCase()} (${count} alert${count === 1 ? "" : "s"})`,
     lines: [
       ...report.alerts.map((a) => ({ tone: a.severity, text: `[${a.severity.toUpperCase()}] ${a.message}` })),
-      ...pausedLines,
+      ...limitedLines,
     ],
   }
 }

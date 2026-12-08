@@ -1,9 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { ACTIVE_PRIORITIES } from "@/lib/business/priority"
-import { resolveScrapeCoverage } from "@/lib/business/scrape-coverage"
+import { fetchBlockedLimitedOrigins, resolveScrapeCoverage } from "@/lib/business/scrape-coverage"
 import {
+  BLOCK_COOLDOWN_HOURS,
+  LIMITED_ORIGIN_MAX_PER_RUN,
+  LIMITED_ORIGINS,
   MAX_DEMAND_IDS_PER_QUERY,
-  PAUSED_ORIGINS,
   SCRAPING_ORIGINS,
   type RefreshPolicy,
 } from "@/lib/business/scrape-policy"
@@ -36,7 +38,8 @@ export type HealthAlert = {
 export type HealthReport = {
   severity: Severity
   alerts: HealthAlert[]
-  paused: { store: string; reason: string }[]
+  /** Informational only — limited stores never raise alerts. */
+  limited: { store: string; note: string }[]
   policy: RefreshPolicy | null
 }
 
@@ -248,12 +251,22 @@ async function checkBlocking(supabase: SupabaseClient<Database>, now: Date, orig
   ]
 }
 
+async function describeLimitedOrigins(supabase: SupabaseClient<Database>, now: Date) {
+  const blocked = await fetchBlockedLimitedOrigins(supabase, now)
+  return LIMITED_ORIGINS.map(({ originId, reason }) => ({
+    store: storeName(originId),
+    note: blocked.includes(originId)
+      ? `${reason}. Skipped: a 403 arrived in the last ${BLOCK_COOLDOWN_HOURS}h.`
+      : `${reason}. Retrying favorited, viewed, and homepage products, at most ${LIMITED_ORIGIN_MAX_PER_RUN} per run.`,
+  }))
+}
+
 /**
  * Grades scraping against what the budget can deliver: demand products daily,
- * everything else on budget-fitted intervals. Paused stores are reported, not alerted.
+ * everything else on budget-fitted intervals. Limited stores are described, not alerted.
  */
 export async function evaluateScrapeHealth(supabase: SupabaseClient<Database>, now: Date): Promise<HealthReport> {
-  const paused = PAUSED_ORIGINS.map(({ originId, reason }) => ({ store: storeName(originId), reason }))
+  const limited = await describeLimitedOrigins(supabase, now)
   const alerts: HealthAlert[] = [...(await checkSuccessRate(supabase, now))]
 
   let policy: RefreshPolicy | null = null
@@ -276,5 +289,5 @@ export async function evaluateScrapeHealth(supabase: SupabaseClient<Database>, n
     })
   }
 
-  return { severity: overallSeverity(alerts), alerts, paused, policy }
+  return { severity: overallSeverity(alerts), alerts, limited, policy }
 }
