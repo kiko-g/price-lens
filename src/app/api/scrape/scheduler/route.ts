@@ -1,9 +1,10 @@
+import type { SupabaseClient } from "@supabase/supabase-js"
 import { NextRequest, NextResponse } from "next/server"
 import { createAdminClient } from "@/lib/supabase/server"
+import type { Database } from "@/types/supabase"
 import {
   qstash,
   getBaseUrl,
-  PRIORITY_REFRESH_HOURS,
   ACTIVE_PRIORITIES,
   WORKER_BATCH_SIZE,
   MAX_BATCHES_PER_RUN,
@@ -11,6 +12,8 @@ import {
 } from "@/lib/qstash"
 import { analyzeSchedulerCapacity } from "@/lib/business/priority"
 import { getLaneQuotasPerRun } from "@/lib/business/scrape-budget"
+import { resolveScrapeCoverage, type ScrapeCoverage } from "@/lib/business/scrape-coverage"
+import { computeRefreshPolicy } from "@/lib/business/scrape-policy"
 import { persistSchedulerRun } from "@/lib/business/scheduler-runs"
 import {
   buildLaneFillStats,
@@ -29,7 +32,7 @@ export const maxDuration = 300 // 5 minutes at most to find and queue products
  *
  * Triggered by Vercel cron every 30 minutes.
  *
- * Lane A (SLA, ~80%): overdue P5..P2 available products, urgency-sorted
+ * Lane A (SLA): stale demand products daily, then P5..P2 on budget-fitted intervals (scrape-policy.ts)
  * Lane B (Healing, ~10%): favorites/views, failed scrapes, phantoms, graveyard
  * Lane C (Long tail, ~10%): P1 round-robin + discovery skeleton triage drip
  */
@@ -62,18 +65,14 @@ export async function GET(req: NextRequest) {
     const now = new Date()
     const laneQuotas = getLaneQuotasPerRun(CRON_FREQUENCY_MINUTES)
 
-    const productCountsByPriority: Record<number, number> = {}
-    for (const priority of ACTIVE_PRIORITIES) {
-      const { count } = await supabase
-        .from("store_products")
-        .select("id", { count: "exact", head: true })
-        .eq("priority", priority)
-        .not("url", "is", null)
-      productCountsByPriority[priority] = count ?? 0
-    }
+    const coverage = await resolveCoverageOrFallback(supabase, now)
+    const { policy, demandIds } = coverage
+    console.log(
+      `[Scheduler] Refresh policy: ${demandIds.length} demand products daily, maintenance stretched ×${policy.stretchFactor.toFixed(1)} (${JSON.stringify(policy.refreshHours)}h)`,
+    )
 
     const capacityAnalysis = analyzeSchedulerCapacity(
-      productCountsByPriority,
+      coverage.countsByPriority,
       WORKER_BATCH_SIZE,
       MAX_BATCHES_PER_RUN,
       CRON_FREQUENCY_MINUTES,
@@ -91,7 +90,7 @@ export async function GET(req: NextRequest) {
     )
 
     const [slaResult, healingResult, longTailResult] = await Promise.all([
-      fetchSlaLaneProducts(supabase, now, laneQuotas.sla),
+      fetchSlaLaneProducts(supabase, now, laneQuotas.sla, policy.refreshHours, demandIds),
       fetchHealingLaneProducts(supabase, now, laneQuotas.healing),
       fetchLongTailLaneProducts(supabase, laneQuotas.longTail),
     ])
@@ -101,7 +100,9 @@ export async function GET(req: NextRequest) {
       `[Scheduler] Lane fill: SLA ${laneFill.sla.filled}/${laneFill.sla.requested} (backlog ${laneFill.sla.backlog ?? "?"}) | healing ${laneFill.healing.filled}/${laneFill.healing.requested} | long_tail ${laneFill.long_tail.filled}/${laneFill.long_tail.requested}`,
     )
 
-    const slaSorted = sortSlaByUrgency(slaResult.products, now)
+    console.log(`[Scheduler] Demand products queued this run: ${slaResult.demandCount}`)
+
+    const slaSorted = sortSlaByUrgency(slaResult.products, now, policy.refreshHours)
     const productsToSchedule = buildScheduleQueue(
       slaSorted,
       healingResult.products,
@@ -155,17 +156,12 @@ export async function GET(req: NextRequest) {
       if (product.lane !== "sla") {
         return { ...product, urgencyScore: 0, hoursOverdue: 0 }
       }
-      const thresholdHours = PRIORITY_REFRESH_HOURS[product.priority ?? 0] ?? 24
+      const thresholdHours = policy.refreshHours[product.priority ?? 0] ?? 24
       const updatedAt = product.updated_at ? new Date(product.updated_at) : new Date(0)
       const hoursAgo = (now.getTime() - updatedAt.getTime()) / (1000 * 60 * 60)
-      const baseUrgency = hoursAgo / thresholdHours
-      const cv = product.price_stats_cv_ln_90d
-      const volatilityBoost =
-        typeof cv === "number" && Number.isFinite(cv) && cv > 1e-9 ? Math.min(0.35, cv / 0.12) : 0
-      const urgencyScore = baseUrgency * (1 + volatilityBoost)
       return {
         ...product,
-        urgencyScore,
+        urgencyScore: urgencyForProduct(product, now, policy.refreshHours),
         hoursOverdue: Math.max(0, hoursAgo - thresholdHours),
       }
     })
@@ -259,6 +255,8 @@ export async function GET(req: NextRequest) {
           cronFrequencyMinutes: CRON_FREQUENCY_MINUTES,
           activePriorities: ACTIVE_PRIORITIES,
           laneQuotas,
+          refreshPolicy: policy,
+          demandProducts: demandIds.length,
         },
         dynamicBatching: {
           backlogSize: actualBacklogSize,
@@ -334,6 +332,8 @@ export async function GET(req: NextRequest) {
         cronFrequencyMinutes: CRON_FREQUENCY_MINUTES,
         activePriorities: ACTIVE_PRIORITIES,
         laneQuotas,
+        refreshPolicy: policy,
+        demandProducts: demandIds.length,
       },
       dynamicBatching: {
         backlogSize: actualBacklogSize,
@@ -357,16 +357,25 @@ export async function GET(req: NextRequest) {
   }
 }
 
-function sortSlaByUrgency(products: LaneProduct[], now: Date): LaneProduct[] {
+async function resolveCoverageOrFallback(supabase: SupabaseClient<Database>, now: Date): Promise<ScrapeCoverage> {
+  try {
+    return await resolveScrapeCoverage(supabase, now)
+  } catch (error) {
+    console.error("[Scheduler] Coverage lookup failed, using unstretched intervals:", error)
+    return { policy: computeRefreshPolicy({}, 0), countsByPriority: {}, demandIds: [] }
+  }
+}
+
+function sortSlaByUrgency(products: LaneProduct[], now: Date, refreshHours: Record<number, number>): LaneProduct[] {
   return [...products].sort((a, b) => {
-    const scoreA = urgencyForProduct(a, now)
-    const scoreB = urgencyForProduct(b, now)
+    const scoreA = urgencyForProduct(a, now, refreshHours)
+    const scoreB = urgencyForProduct(b, now, refreshHours)
     return scoreB - scoreA
   })
 }
 
-function urgencyForProduct(product: LaneProduct, now: Date): number {
-  const thresholdHours = PRIORITY_REFRESH_HOURS[product.priority ?? 0] ?? 24
+function urgencyForProduct(product: LaneProduct, now: Date, refreshHours: Record<number, number>): number {
+  const thresholdHours = refreshHours[product.priority ?? 0] ?? 24
   const updatedAt = product.updated_at ? new Date(product.updated_at) : new Date(0)
   const hoursAgo = (now.getTime() - updatedAt.getTime()) / (1000 * 60 * 60)
   const baseUrgency = hoursAgo / thresholdHours
