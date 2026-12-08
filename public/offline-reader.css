@@ -8,10 +8,10 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #212121;
+    --paper: #02040c;
     --ink: #f7f3ef;
-    --muted: #bcb6ae;
-    --line: #383b40;
+    --muted: #9aa3b2;
+    --line: #2f3848;
     --accent: #ff996c;
   }
 }

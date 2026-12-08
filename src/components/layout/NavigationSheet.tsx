@@ -162,7 +162,7 @@ export function NavigationSheet({ onRequestSearch, onRequestBarcodeScan }: Navig
         <Separator className="mx-5 mt-4 w-auto" />
 
         {/* navigation */}
-        <ScrollArea className="flex-1 px-2">
+        <ScrollArea className="min-h-0 flex-1 px-2 [&>[data-radix-scroll-area-viewport]]:overscroll-contain">
           <nav className="flex flex-col gap-4 py-3">
             <NavSection label={tSheet("sections.navigation")}>
               {primaryNav.map((item) => (
@@ -234,7 +234,7 @@ export function NavigationSheet({ onRequestSearch, onRequestBarcodeScan }: Navig
         <Separator className="mx-5 w-auto" />
 
         {/* footer */}
-        <div className="flex w-full flex-col items-start justify-start gap-2 px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] [@media(display-mode:standalone)]:pb-4">
+        <div className="flex w-full flex-col items-start justify-start gap-2 px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
           <div className="flex flex-col gap-0.5">
             <Link
               href={siteConfig.links.github}

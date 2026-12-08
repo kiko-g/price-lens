@@ -136,7 +136,7 @@ export function RelatedStoreProducts({ id, limit = 10 }: Props) {
         </div>
       </div>
 
-      <div className="overflow-hidden" ref={emblaRef}>
+      <div className="touch-pan-y overflow-hidden" ref={emblaRef}>
         <div className="-ml-4 flex">
           {products.map((product: StoreProduct) => (
             <div key={product.id} className={SLIDE_CLASS}>

@@ -89,7 +89,7 @@ export function IdenticalStoreProducts({ id, limit = 10 }: Props) {
       ) : products && products.length === 0 ? (
         <EmptyStateView icon={BrainCogIcon} title={t("emptyTitle")} message={t("emptyMessage")} />
       ) : (
-        <div className="overflow-hidden" ref={emblaRef}>
+        <div className="touch-pan-y overflow-hidden" ref={emblaRef}>
           <div className="flex">
             {products &&
               products.map((product: StoreProduct) => (

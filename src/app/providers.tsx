@@ -6,6 +6,7 @@ import { ThemeProvider, useTheme } from "next-themes"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { UserProvider } from "@/contexts/UserContext"
 import { FooterProvider } from "@/contexts/FooterContext"
+import { chromeColorForTheme } from "@/lib/theme-chrome"
 
 function makeQueryClient() {
   return new QueryClient({
@@ -40,6 +41,24 @@ function usePrevious<T>(value: T) {
   }, [value])
 
   return ref.current
+}
+
+function ThemeChrome() {
+  const { resolvedTheme } = useTheme()
+
+  useEffect(() => {
+    if (!resolvedTheme) return
+    const computed = getComputedStyle(document.body).backgroundColor
+    const match = computed.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/)
+    const color = match
+      ? `#${[match[1], match[2], match[3]].map((channel) => Number(channel).toString(16).padStart(2, "0")).join("")}`
+      : chromeColorForTheme(resolvedTheme)
+    document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+      meta.setAttribute("content", color)
+    })
+  }, [resolvedTheme])
+
+  return null
 }
 
 function ThemeWatcher() {
@@ -80,6 +99,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
           <UserProvider>
             <FooterProvider>
               <ThemeWatcher />
+              <ThemeChrome />
               {children}
             </FooterProvider>
           </UserProvider>

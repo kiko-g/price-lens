@@ -7,6 +7,7 @@ import { Header } from "./Header"
 import { AppSidebar } from "./AppSidebar"
 import { BottomNav } from "./BottomNav"
 import { ControlledFooter } from "./ControlledFooter"
+import { EdgeSwipeBack } from "./EdgeSwipeBack"
 import { ScrollToTop } from "./ScrollToTop"
 import { WelcomeToast } from "./WelcomeToast"
 
@@ -27,18 +28,17 @@ export function MainLayout({ children, sidebarDefaultCollapsed = false }: MainLa
   if (isAdmin) return <>{children}</>
 
   return (
-    <div className="flex min-h-screen w-full">
+    <div data-app-shell className="flex min-h-dvh w-full">
+      <EdgeSwipeBack />
       <ScrollToTop />
       <Suspense>
         <WelcomeToast />
       </Suspense>
       <AppSidebar defaultCollapsed={sidebarDefaultCollapsed} />
-      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+      <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
         <Header />
         <OfflineNotice />
-        <div className="flex flex-1 flex-col pb-[calc(7.25rem+env(safe-area-inset-bottom,0px))] lg:pb-0 [@media(display-mode:standalone)]:pb-25">
-          {children}
-        </div>
+        <div className="flex flex-1 flex-col pb-[calc(8rem+env(safe-area-inset-bottom,0px))] lg:pb-0">{children}</div>
         <ControlledFooter />
       </div>
       <BottomNav />
