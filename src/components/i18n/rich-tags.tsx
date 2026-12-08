@@ -111,10 +111,6 @@ export function BarcodeNotFoundOffLabel(chunks: ReactNode) {
   )
 }
 
-export function NavSheetBuiltByName(chunks: ReactNode) {
-  return <span className="font-medium">{chunks}</span>
-}
-
 export function RichSpanForegroundMedium(chunks: ReactNode) {
   return <span className="text-foreground font-medium">{chunks}</span>
 }

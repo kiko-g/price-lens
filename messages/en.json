@@ -1492,34 +1492,15 @@
     },
     "header": {
       "openSearchFromMenu": "Open search from menu",
-      "openBarcodeFromMenu": "Open barcode scan from menu",
       "searchProducts": "Search products"
     },
     "navSheet": {
       "title": "Navigation menu",
       "openMenu": "Open navigation menu",
-      "signInWithGoogle": "Sign in with Google",
-      "searchProducts": "Search products…",
-      "scanBarcode": "Scan barcode",
-      "darkMode": "Dark mode",
-      "builtBy": "Built by <name>Francisco Gonçalves</name>",
-      "openSource": "Open source on GitHub",
-      "socialAria": {
-        "github": "GitHub",
-        "instagram": "Instagram",
-        "twitter": "X (Twitter)",
-        "linkedin": "LinkedIn"
-      },
-      "sections": {
-        "navigation": "Navigation",
-        "more": "More",
-        "preferences": "Preferences"
-      },
-      "quickFilters": {
-        "priceDrops": "Price drops",
-        "discounts": "Discounts",
-        "essential": "Essential"
-      }
+      "signIn": "Sign in",
+      "searchProducts": "Search products",
+      "recentlyViewed": "Recently viewed",
+      "openSource": "Open source on GitHub"
     },
     "bottomNav": {
       "primary": "Primary navigation",

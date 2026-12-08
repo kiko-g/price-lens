@@ -5,24 +5,11 @@ import { usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
 import { useUser } from "@/hooks/useUser"
+import { bottomTabs, isNavHrefActive } from "@/lib/navigation/model"
 
-import {
-  GlyphExplore,
-  GlyphFavorites,
-  GlyphHome,
-  GlyphProfile,
-  GlyphScan,
-  GlyphSearch,
-} from "@/components/icons/lince-glyphs"
+import { GlyphScan, GlyphSearch } from "@/components/icons/lince-glyphs"
 import { BarcodeScanButton } from "@/components/scan"
 import { SearchContainer } from "@/components/layout/search"
-
-const navItems = [
-  { href: "/", key: "home", icon: GlyphHome },
-  { href: "/products", key: "browse", icon: GlyphExplore },
-  { href: "/favorites", key: "favorites", icon: GlyphFavorites },
-  { href: "/profile", key: "profile", icon: GlyphProfile },
-] as const
 
 export function BottomNav() {
   const pathname = usePathname()
@@ -35,9 +22,8 @@ export function BottomNav() {
     <nav className="px-3 pt-2 pb-3" aria-label={tBottom("primary")}>
       <div className="flex items-center gap-2">
         <div className="bg-card text-card-foreground border-border flex min-w-0 flex-1 items-center justify-around border px-1 py-1 shadow-sm sm:px-2">
-          {navItems.map((item) => {
-            const isActive =
-              item.href === "/" ? pathname === "/" : pathname === item.href || pathname.startsWith(item.href + "/")
+          {bottomTabs.map((item) => {
+            const isActive = isNavHrefActive(item.href, pathname)
 
             const resolvedHref = item.href === "/profile" && !user ? "/login" : item.href
 
