@@ -2,7 +2,7 @@
 
 // Cache only the self-contained reader. Next documents, RSC payloads and API
 // responses can include session data even when their URL looks public.
-const CACHE = "lince-offline-v2"
+const CACHE = "lince-offline-v3"
 const READER = "/offline.html"
 const ASSETS = [
   READER,

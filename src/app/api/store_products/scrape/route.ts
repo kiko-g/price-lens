@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache"
 import { NextRequest, NextResponse } from "next/server"
 import { scrapeAndReplaceProduct } from "@/lib/scrapers"
 import { updatePricePoint } from "@/lib/business/pricing"
@@ -41,6 +42,8 @@ export async function POST(req: NextRequest) {
       })
 
       // Invalidate cache for this product
+      revalidateTag("catalog-first-page", { expire: 0 })
+      revalidateTag(`product-detail-${productId}`, { expire: 0 })
       await invalidateSingleProductCache(productId.toString())
     }
 

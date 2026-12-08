@@ -612,8 +612,8 @@
   "home": {
     "hero": {
       "kicker": "Supermercados · Portugal",
-      "title": "Vê os preços <em>antes</em> de pagar.",
-      "lead": "Pesquisa e compara Continente, Auchan e Pingo Doce sem conta. Vês o preço de hoje, o que está em promoção e o que desceu.",
+      "title": "O que <em>baixou</em> no supermercado?",
+      "lead": "Compara os preços do Continente, Auchan e Pingo Doce antes de fazeres as compras.",
       "ctaExplore": "Explorar produtos",
       "ctaScan": "Ler código de barras"
     },
@@ -643,7 +643,8 @@
     "popularProducts": {
       "title": "Descidas na mercearia",
       "subtitle": "Comida e bebida que desceu, ainda à venda. O preço riscado é o anterior.",
-      "viewAll": "Ver descidas"
+      "viewAll": "Ver descidas",
+      "priceDifference": "Menos {amount} que no preço anterior"
     },
     "marketPulse": {
       "heading": "Hoje nas prateleiras",
@@ -724,11 +725,9 @@
       "favorites": "Favoritos"
     },
     "guestAccount": {
-      "title": "A conta só faz falta para te avisar",
-      "body": "Pesquisar, comparar e ver promoções não pede conta. Com conta guardas favoritos e recebes um aviso quando um preço desce.",
-      "without": "Sem conta: pesquisa, comparação e promoções",
-      "with": "Com conta: favoritos e alertas de preço",
-      "cta": "Continuar com Google"
+      "title": "Avisa-me quando o preço baixar",
+      "body": "Guarda os produtos que costumas comprar e ativa um alerta de preço.",
+      "cta": "Entrar para criar alertas"
     },
     "diagonalRight": {
       "title": "Acompanha os produtos que te interessam",

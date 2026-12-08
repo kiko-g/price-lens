@@ -1,13 +1,11 @@
 import { cache } from "react"
-import { resolveUser } from "@/lib/supabase/tools"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { getTranslations } from "next-intl/server"
 
 import { STORE_NAMES } from "@/types/business"
 import { siteConfig, pageMetadataFromKey } from "@/lib/config"
-import { createClient } from "@/lib/supabase/server"
-import { storeProductQueries } from "@/lib/queries/products"
+import { getProductDetail } from "@/lib/queries/product-detail"
 import { extractProductIdFromSlug, generateProductSlug } from "@/lib/business/product"
 
 import { StoreProductPage } from "@/components/products/StoreProductPage"
@@ -20,11 +18,7 @@ const getProduct = cache(async (idParam: string) => {
   const productId = extractProductIdFromSlug(idParam)
   if (!productId) return null
 
-  const user = await resolveUser(createClient())
-  const { data: storeProduct, error } = await storeProductQueries.getById(String(productId), user?.id || null)
-
-  if (error && error.code !== "PGRST116") throw new Error(error.message)
-  return storeProduct
+  return getProductDetail(String(productId))
 })
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -92,6 +86,9 @@ export default async function ProductPage({ params }: PageProps) {
 
   return (
     <div className="relative flex w-full flex-col items-center justify-start gap-4 p-4">
+      {storeProduct.priority != null && storeProduct.priority > 0 && (
+        <link rel="preload" as="fetch" href={`/api/prices/${storeProduct.id}?analytics=true`} crossOrigin="anonymous" />
+      )}
       <StoreProductPage sp={storeProduct} />
     </div>
   )

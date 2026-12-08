@@ -5,6 +5,9 @@
     },
     "vercel": {
       "enabled": true
+    },
+    "gmail": {
+      "enabled": true
     }
   }
 }

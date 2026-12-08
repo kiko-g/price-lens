@@ -14,18 +14,11 @@ type PulseStat = {
   href: string
 }
 
-/**
- * Three live shelf numbers. The third is discount savings when we have them,
- * otherwise the size of the catalog, so the row never collapses from 3 to 2.
- * No decorative spark: a fake trend reads as data.
- */
 export function MarketPulseCard({ stats }: { stats: HomeStats }) {
   const localeRaw = useLocale()
   const locale = isLocale(localeRaw) ? localeRaw : "pt"
   const tag = toLocaleTag(locale)
   const formatNumber = (n: number) => n.toLocaleString(tag)
-  const formatEuros = (n: number) =>
-    `${n.toLocaleString(tag, { minimumFractionDigits: 0, maximumFractionDigits: 0 })} €`
   const t = useTranslations("home.marketPulse")
 
   const items: PulseStat[] = [
@@ -41,19 +34,12 @@ export function MarketPulseCard({ stats }: { stats: HomeStats }) {
       label: t("discount.label"),
       href: "/products?discounted=true&sort=best-discount",
     },
-    stats.totalDiscountSavingsEuros > 0
-      ? {
-          key: "savings",
-          value: formatEuros(stats.totalDiscountSavingsEuros),
-          label: t("savings.label"),
-          href: "/products?discounted=true&sort=best-discount",
-        }
-      : {
-          key: "tracked",
-          value: formatNumber(stats.totalProducts),
-          label: t("tracked.label"),
-          href: "/products",
-        },
+    {
+      key: "tracked",
+      value: formatNumber(stats.totalProducts),
+      label: t("tracked.label"),
+      href: "/products",
+    },
   ]
 
   return (

@@ -23,10 +23,9 @@ export async function GET(request: Request) {
   const [fonts, stats, brand] = await Promise.all([loadGeistFonts(), showStats ? getHomeStats() : null, getBrand()])
   const markSrc = `${origin}${getBrandMarkUrl(brand, { format: "png", size: 192, tile: true })}`
 
-  const kpis = stats
+  const kpis = stats?.computedAt
     ? [
-        { value: "126k+", label: "products tracked" },
-        { value: `€${formatNumber(Math.round(stats.totalDiscountSavingsEuros))}`, label: "in savings" },
+        { value: formatNumber(stats.totalProducts), label: "products tracked" },
         { value: formatNumber(stats.productsOnDiscount), label: "on discount" },
         { value: formatNumber(stats.priceDropsToday), label: "price drops today" },
       ]

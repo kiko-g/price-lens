@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache"
 import { NextRequest, NextResponse } from "next/server"
 import {
   getMatchingProductsWithDistribution,
@@ -89,6 +90,8 @@ export async function PATCH(req: NextRequest) {
     }
 
     // Clear Redis cache so fresh data is fetched
+    revalidateTag("catalog-first-page", { expire: 0 })
+    revalidateTag("product-detail", { expire: 0 })
     await clearStoreProductsCache()
 
     return NextResponse.json({ updatedCount: result.updatedCount }, { status: 200 })

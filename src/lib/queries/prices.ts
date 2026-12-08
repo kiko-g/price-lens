@@ -58,15 +58,14 @@ export const priceQueries = {
     }
   },
 
-  async getPricePointsPerIndividualProduct(store_product_id: number) {
-    const supabase = createClient()
-
+  async getPricePointsPerIndividualProduct(store_product_id: number, supabase = createClient()) {
     const { data, error } = await fetchAll(() =>
       supabase
         .from("prices")
         .select("*")
         .eq("store_product_id", store_product_id)
-        .order("created_at", { ascending: true }),
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true }),
     )
 
     if (error) {
@@ -77,21 +76,12 @@ export const priceQueries = {
     return data
   },
 
-  async getPricePointsWithAnalytics(store_product_id: number): Promise<PricesWithAnalytics | null> {
-    const supabase = createClient()
-
-    const { data, error } = await fetchAll(() =>
-      supabase
-        .from("prices")
-        .select("*")
-        .eq("store_product_id", store_product_id)
-        .order("created_at", { ascending: true }),
-    )
-
-    if (error) {
-      console.error("Error fetching price points:", error)
-      return null
-    }
+  async getPricePointsWithAnalytics(
+    store_product_id: number,
+    supabase = createClient(),
+  ): Promise<PricesWithAnalytics | null> {
+    const data = await priceQueries.getPricePointsPerIndividualProduct(store_product_id, supabase)
+    if (data === null) return null
 
     if (!data || data.length === 0) {
       return {

@@ -2,16 +2,14 @@ import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { resolveUser } from "@/lib/supabase/tools"
 import {
-  queryStoreProducts,
   type StoreProductsQueryParams,
   type StoreProductWithMeta,
-  type StoreProductsQueryResult,
   SupermarketChain,
 } from "@/lib/queries/store-products"
 import type { SearchType, SortByType } from "@/types/business"
 import { DEFAULT_BROWSE_SORT } from "@/types/business"
 import { PrioritySource } from "@/types"
-import { isStoreProductsCacheEnabled, getCachedStoreProducts, setCachedStoreProducts } from "@/lib/kv"
+import { readCatalogPage } from "@/lib/queries/catalog-page"
 
 /**
  * GET /api/store_products
@@ -55,38 +53,8 @@ export async function GET(req: NextRequest) {
     const supabase = createClient()
     t("createClient")
 
-    const cacheKey = JSON.stringify(queryParams)
-    const cacheEnabled = isStoreProductsCacheEnabled()
-
-    // Start auth resolution in parallel with the main query
-    const userPromise = resolveUser(supabase)
-
-    let result: StoreProductsQueryResult
-
-    if (cacheEnabled) {
-      const cached = await getCachedStoreProducts<StoreProductsQueryResult>(cacheKey)
-      t("cache.get")
-      if (cached) {
-        result = cached
-      } else {
-        result = await queryStoreProducts(queryParams, supabase)
-        t("queryStoreProducts")
-        if (!result.error) {
-          setCachedStoreProducts(cacheKey, result).catch(() => {})
-        }
-        t("cache.set")
-      }
-    } else {
-      result = await queryStoreProducts(queryParams, supabase)
-      t("queryStoreProducts")
-    }
-
-    if (result.error) {
-      return NextResponse.json({ error: result.error.message }, { status: 500 })
-    }
-
-    const user = await userPromise
-    t("auth.getUser")
+    const [result, user] = await Promise.all([readCatalogPage(queryParams), resolveUser(supabase)])
+    t("catalogAndAuth")
 
     let data = result.data
     if (user?.id && data.length > 0) {
@@ -94,9 +62,12 @@ export async function GET(req: NextRequest) {
       t("augmentFavorites")
     }
 
-    t("total")
+    timings.total = Math.round(performance.now() - start)
     const headers: HeadersInit = {
-      "Cache-Control": "private, max-age=0, stale-while-revalidate=120",
+      "Cache-Control": "private, no-store",
+      "Server-Timing": Object.entries(timings)
+        .map(([name, duration]) => `${name};dur=${duration}`)
+        .join(", "),
     }
     if (process.env.NODE_ENV === "development") {
       headers["X-Perf-Timings"] = JSON.stringify(timings)

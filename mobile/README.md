@@ -1,6 +1,6 @@
 # Store distribution
 
-Lince (aka Price Lens) ships as one Next.js app on Vercel. Store listings wrap that same deployment — no second UI.
+Lince ships as one Next.js app on Vercel. Store listings wrap that same deployment — no second UI.
 
 | Platform    | Approach                                                                                                     | Directory                        |
 | ----------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------- |

@@ -37,7 +37,7 @@ export function HomeSearchBar({ totalProducts = 0 }: { totalProducts?: number })
           type="button"
           aria-label={t("scanBarcode")}
           className={cn(
-            "bg-primary text-primary-foreground hover:bg-primary/90 flex shrink-0 cursor-pointer items-center gap-2 rounded-xl border transition-colors",
+            "bg-primary text-primary-foreground hover:bg-primary/90 border-primary flex shrink-0 cursor-pointer items-center gap-2 rounded-xl border transition-colors",
             "max-[420px]:size-11 max-[420px]:justify-center max-[420px]:p-0",
             "min-[421px]:px-3.5 min-[421px]:py-3.5",
           )}

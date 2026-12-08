@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache"
 import { NextRequest, NextResponse } from "next/server"
 import { storeProductQueries } from "@/lib/queries/products"
 import { invalidateSingleProductCache } from "@/lib/kv"
@@ -41,6 +42,8 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     }
 
     // Invalidate single product cache
+    revalidateTag("catalog-first-page", { expire: 0 })
+    revalidateTag(`product-detail-${id}`, { expire: 0 })
     await invalidateSingleProductCache(id)
 
     return NextResponse.json({
