@@ -337,7 +337,7 @@ function MobileCarousel({ products }: { products: (FavoriteItem | RecentlyViewed
         aria-label={t("ariaProducts")}
         className={cn(
           // items-start: avoid stretching short pages to the tallest page’s height (e.g. last page with 1 item).
-          "flex w-full min-w-0 snap-x snap-mandatory items-start overflow-x-auto overflow-y-hidden scroll-smooth",
+          "flex w-full min-w-0 snap-x snap-mandatory items-start overflow-x-auto overflow-y-hidden",
           "overscroll-x-contain [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
           "[-webkit-overflow-scrolling:touch]",
         )}

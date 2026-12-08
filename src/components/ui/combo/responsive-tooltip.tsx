@@ -70,7 +70,7 @@ export function ResponsiveTooltip({
         ) : null}
         <div
           className={cn(
-            "no-scrollbar text-foreground flex min-h-0 max-w-lg touch-pan-y flex-col overflow-y-auto overscroll-contain px-5 pt-1 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] sm:px-6",
+            "text-foreground max-w-lg px-5 pt-1 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] sm:px-6",
             drawerBodyClassName,
           )}
         >

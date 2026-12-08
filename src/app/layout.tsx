@@ -18,8 +18,8 @@ import { Analytics } from "@/components/layout/Analytics"
 import { Toaster } from "@/components/ui/sonner"
 import { MainLayout } from "@/components/layout/MainLayout"
 import { APP_SIDEBAR_COOKIE } from "@/lib/app-shell"
+import { DARK_CHROME_COLOR, LIGHT_CHROME_COLOR } from "@/lib/theme-chrome"
 import { ServiceWorkerRegistration } from "@/components/pwa/ServiceWorkerRegistration"
-import { PWAInstallPrompt } from "@/components/pwa/PWAInstallPrompt"
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -27,8 +27,8 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f6f3ee" },
-    { media: "(prefers-color-scheme: dark)", color: "#212121" },
+    { media: "(prefers-color-scheme: light)", color: LIGHT_CHROME_COLOR },
+    { media: "(prefers-color-scheme: dark)", color: DARK_CHROME_COLOR },
   ],
 }
 
@@ -128,7 +128,6 @@ export default async function RootLayout({
             <Providers>
               <Analytics />
               <ServiceWorkerRegistration />
-              <PWAInstallPrompt />
               <MainLayout sidebarDefaultCollapsed={sidebarDefaultCollapsed}>{children}</MainLayout>
               <Toaster />
             </Providers>

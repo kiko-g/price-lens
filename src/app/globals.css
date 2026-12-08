@@ -127,11 +127,12 @@
 }
 
 .dark {
-  --background: #212121;
+  /* OLED-dark navy. The old #212121 flat gray read as a washed mid-gray on phones. */
+  --background: var(--base-1000);
   --foreground: #f3f2f0;
-  --card: #282828;
+  --card: var(--base-900);
   --card-foreground: var(--foreground);
-  --popover: #2b2b2b;
+  --popover: var(--base-800);
   --popover-foreground: var(--foreground);
 
   --primary: var(--primary-500);
@@ -143,9 +144,9 @@
   --quaternary: var(--quaternary-500);
   --quaternary-foreground: var(--color-white);
 
-  --muted: #303030;
-  --muted-foreground: #b6b5b2;
-  --accent: #343434;
+  --muted: var(--base-800);
+  --muted-foreground: var(--base-400);
+  --accent: var(--base-700);
   --accent-foreground: var(--foreground);
   --destructive: oklch(0.5609 0.2257 24.91);
   --destructive-foreground: var(--color-white);
@@ -154,21 +155,21 @@
   --info-foreground: var(--color-white);
   --warning: oklch(0.666 0.16 65);
   --warning-foreground: var(--color-white);
-  --border: #414141;
-  --input: #505050;
+  --border: var(--base-700);
+  --input: var(--base-800);
   --ring: var(--primary-500);
   --chart-1: oklch(0.5325 0.1679 262.29);
   --chart-2: oklch(0.5823 0.219 20.15);
   --chart-3: oklch(0.8016 0.1705 73.27);
   --chart-4: oklch(0.7495 0.1664 156.1);
   --chart-5: oklch(0.5439 0.238 311);
-  --sidebar: #171717;
+  --sidebar: var(--base-1000);
   --sidebar-foreground: #e9e8e6;
   --sidebar-primary: var(--primary-500);
   --sidebar-primary-foreground: var(--color-white);
-  --sidebar-accent: #303030;
+  --sidebar-accent: var(--base-800);
   --sidebar-accent-foreground: var(--color-white);
-  --sidebar-border: #353535;
+  --sidebar-border: var(--base-700);
   --sidebar-ring: var(--primary-500);
 
   --primary-glow: 22 100% 60%;
@@ -289,11 +290,11 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-xs: .2rem;
-  --radius-sm: .3rem;
+  --radius-xs: 0.2rem;
+  --radius-sm: 0.3rem;
   --radius-md: var(--radius);
-  --radius-lg: .65rem;
-  --radius-xl: .85rem;
+  --radius-lg: 0.65rem;
+  --radius-xl: 0.85rem;
   --radius-2xl: 1rem;
   --radius-3xl: 1.25rem;
   --radius-4xl: 1.5rem;
@@ -575,7 +576,6 @@
 
   body.drawer-open {
     overflow: hidden;
-    touch-action: none;
   }
 
   html.drawer-no-overscroll,
@@ -662,8 +662,14 @@
     }
   }
 
+  /*
+   * Vaul's ::after is a 200% extension used to hide the gap while dragging.
+   * It also becomes a giant scrollport once the sheet itself scrolls, so the
+   * extension stays off and the drag curve comes from Vaul's own transition.
+   */
   [data-vaul-drawer][data-vaul-drawer-direction="bottom"]::after {
     height: 0 !important;
+    pointer-events: none;
   }
 
   .animate-slither {
@@ -710,5 +716,26 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+
+  /*
+   * Vaul injects an unlayered `touch-action: none` on the drawer. That value
+   * intersects with every descendant, so iOS never pans the sheet. !important
+   * is required because unlayered CSS beats a more specific rule inside @layer.
+   * Vaul still preventDefaults when the gesture should drag the sheet.
+   * Flex children must not shrink, or a max-height sheet compresses its content
+   * instead of scrolling.
+   */
+  [data-vaul-drawer][data-vaul-drawer-direction] {
+    touch-action: pan-y !important;
+  }
+
+  .drawer-scroll {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+
+  .drawer-scroll > * {
+    flex-shrink: 0;
   }
 }

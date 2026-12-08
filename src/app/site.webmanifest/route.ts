@@ -3,6 +3,7 @@ import { NextResponse } from "next/server"
 import { getBrand } from "@/lib/brand/server"
 import { getBrandMarkUrl, getBrandText } from "@/lib/brand/brand"
 import { defaultLocale } from "@/i18n/config"
+import { DARK_CHROME_COLOR } from "@/lib/theme-chrome"
 
 export const dynamic = "force-dynamic"
 
@@ -22,8 +23,8 @@ export async function GET() {
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    theme_color: "#212121",
-    background_color: "#212121",
+    theme_color: DARK_CHROME_COLOR,
+    background_color: DARK_CHROME_COLOR,
     categories: ["shopping", "finance", "food"],
     lang: defaultLocale,
     prefer_related_applications: false,
