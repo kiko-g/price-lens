@@ -19,12 +19,14 @@ import { RelatedStoreProducts } from "@/components/products/RelatedStoreProducts
 import { IdenticalProductsCompare } from "@/components/products/IdenticalProductsCompare"
 
 import { CategoryBreadcrumb } from "@/components/products/product-page/CategoryBreadcrumb"
+import {
+  DEFAULT_PRODUCT_CHART_RANGE as DEFAULT_RANGE,
+  syncProductChartRangeUrl,
+} from "@/components/products/product-page/chart-range-url"
 import { ProductHeroDesktop } from "@/components/products/product-page/ProductHeroDesktop"
 import { ProductHeroMobile } from "@/components/products/product-page/ProductHeroMobile"
 import { ProductPageDealSummary } from "@/components/products/product-page/ProductPageDealSummary"
 import { ProductPriceStatsCallout } from "@/components/products/product-page/ProductPriceStatsCallout"
-
-const DEFAULT_RANGE = "1M" as const
 
 function parseRangeParam(value: string | null): DateRange {
   if (value && RANGES.includes(value as DateRange)) return value as DateRange
@@ -158,10 +160,7 @@ export function StoreProductPage({ sp }: { sp: StoreProduct }) {
   }, [sp.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleRangeChange = (range: DateRange) => {
-    const url = new URL(window.location.href)
-    if (range === DEFAULT_RANGE) url.searchParams.delete("range")
-    else url.searchParams.set("range", range)
-    window.history.pushState(null, "", url)
+    syncProductChartRangeUrl(range)
   }
 
   const priceStatsSufficient = hasSufficientPriceStats(sp.price_stats_updated_at, sp.price_stats_obs_90d)
