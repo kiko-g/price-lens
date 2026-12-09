@@ -7,8 +7,8 @@ import { useFormatter, useTranslations } from "next-intl"
 import { PanelLeftCloseIcon, PanelLeftOpenIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
-import { navigation, type NavigationKey } from "@/lib/config"
 import { APP_SIDEBAR_COOKIE } from "@/lib/app-shell"
+import { isNavHrefActive, navItems } from "@/lib/navigation/model"
 import { useCanAccessAdmin } from "@/contexts/UserContext"
 import { useUser } from "@/hooks/useUser"
 import { useMediaQuery } from "@/hooks/useMediaQuery"
@@ -20,7 +20,6 @@ import { ThemeToggle } from "@/components/layout/ThemeToggle"
 import { LanguageToggle } from "@/components/layout/LanguageToggle"
 
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365
-const EXPLORE_KEYS = new Set<NavigationKey>(["home", "browse", "deals", "favorites"])
 
 type AppSidebarProps = {
   /** Read from the cookie on the server so the first paint matches the persisted state. */
@@ -45,14 +44,9 @@ export function AppSidebar({ defaultCollapsed = false }: AppSidebarProps) {
     document.cookie = `${APP_SIDEBAR_COOKIE}=${next ? "1" : "0"}; path=/; max-age=${COOKIE_MAX_AGE}; samesite=lax`
   }
 
-  const desktopItems = navigation.filter((item) => item.shownOnDesktop)
-  const exploreItems = desktopItems.filter((item) => EXPLORE_KEYS.has(item.key))
-  const accountItems = desktopItems.filter((item) => !EXPLORE_KEYS.has(item.key))
-
-  const isActive = (href: string) => {
-    const clean = href.split("?")[0]
-    return clean === "/" ? pathname === "/" : pathname === clean || pathname.startsWith(`${clean}/`)
-  }
+  const exploreItems = navItems("desktop", "primary")
+  const accountItems = navItems("desktop", "secondary")
+  const isActive = (href: string) => isNavHrefActive(href, pathname)
 
   return (
     <aside
@@ -128,7 +122,7 @@ export function AppSidebar({ defaultCollapsed = false }: AppSidebarProps) {
         ) : (
           <>
             <div className="flex items-center justify-between gap-2 px-1">
-              <span className="eyebrow text-muted-foreground">{tSidebar("preferences")}</span>
+              <span className="text-muted-foreground text-xs font-medium">{tSidebar("preferences")}</span>
               <div className="flex items-center gap-1">
                 <LanguageToggle variant="compact" />
                 <ThemeToggle size="icon" variant="ghost" />
@@ -149,7 +143,7 @@ function LivePulseCard() {
   const { data, isError } = useLivePulse(visible)
 
   return (
-    <div className="border-sidebar-border bg-card/60 flex flex-col gap-1.5 border p-3">
+    <div className="bg-foreground/[0.04] flex flex-col gap-1.5 rounded-xl p-3">
       <div className="eyebrow text-muted-foreground flex items-center gap-2">
         <span className="relative flex size-1.5">
           <span className="bg-primary absolute inline-flex size-full animate-ping rounded-full opacity-60 motion-reduce:hidden" />
@@ -191,8 +185,8 @@ function SidebarSection({
   children: React.ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      {!collapsed && <span className="eyebrow text-muted-foreground px-3 pb-1.5">{label}</span>}
+    <div className="flex flex-col gap-0.5">
+      {!collapsed && <span className="text-muted-foreground px-3 pb-1 text-xs font-medium">{label}</span>}
       {children}
     </div>
   )
@@ -207,7 +201,7 @@ function SidebarToggle({ collapsed, onToggle, label }: { collapsed: boolean; onT
       aria-label={label}
       aria-expanded={!collapsed}
       title={label}
-      className="text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground flex size-8 shrink-0 items-center justify-center transition-colors"
+      className="text-muted-foreground hover:bg-foreground/5 hover:text-foreground flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors"
     >
       <Icon className="size-4" />
     </button>
@@ -230,15 +224,13 @@ function SidebarItem({ href, icon: Icon, label, isActive, collapsed }: SidebarIt
       aria-current={isActive ? "page" : undefined}
       title={collapsed ? label : undefined}
       className={cn(
-        "relative flex h-8 items-center gap-3 text-[13.5px] transition-colors",
+        "flex h-9 items-center gap-3 rounded-xl text-sm transition-colors",
         collapsed ? "justify-center px-0" : "px-3",
         isActive
-          ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium"
-          : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
+          ? "bg-foreground/[0.07] text-foreground font-medium"
+          : "text-sidebar-foreground/75 hover:bg-foreground/5 hover:text-foreground",
       )}
     >
-      {/* ember rail: the HUD "selected" cue */}
-      {isActive && <span aria-hidden className="bg-primary ember-glow absolute inset-y-2 -left-3 w-0.5" />}
       <Icon className={cn("size-[18px] shrink-0", isActive ? "text-primary" : "text-muted-foreground")} />
       {!collapsed && <span className="truncate">{label}</span>}
     </Link>

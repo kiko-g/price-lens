@@ -1492,34 +1492,15 @@
     },
     "header": {
       "openSearchFromMenu": "Abrir pesquisa a partir do menu",
-      "openBarcodeFromMenu": "Abrir leitura de código a partir do menu",
       "searchProducts": "Pesquisar produtos"
     },
     "navSheet": {
       "title": "Menu de navegação",
       "openMenu": "Abrir menu de navegação",
-      "signInWithGoogle": "Entrar com Google",
-      "searchProducts": "Pesquisar produtos…",
-      "scanBarcode": "Código",
-      "darkMode": "Modo escuro",
-      "builtBy": "Desenvolvido por <name>Francisco Gonçalves</name>",
-      "openSource": "Código open sourced no GitHub",
-      "socialAria": {
-        "github": "GitHub",
-        "instagram": "Instagram",
-        "twitter": "X (Twitter)",
-        "linkedin": "LinkedIn"
-      },
-      "sections": {
-        "navigation": "Navegação",
-        "more": "Mais",
-        "preferences": "Preferências"
-      },
-      "quickFilters": {
-        "priceDrops": "Descidas",
-        "discounts": "Descontos",
-        "essential": "Essenciais"
-      }
+      "signIn": "Entrar",
+      "searchProducts": "Pesquisar produtos",
+      "recentlyViewed": "Vistos recentemente",
+      "openSource": "Código open sourced no GitHub"
     },
     "bottomNav": {
       "primary": "Navegação principal",

@@ -55,7 +55,7 @@ export function PWAInstallFAB({ visible, forceDesktop, embedded = false, onClick
     <div
       className={cn(
         embedded
-          ? "absolute bottom-full left-3 z-10 mb-3 flex items-center gap-1.5"
+          ? "pointer-events-auto absolute bottom-full left-3 z-10 mb-3 flex items-center gap-1.5"
           : "fixed bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] left-4 z-40 flex items-center gap-1.5",
         !forceDesktop && "lg:hidden",
         "transition-all duration-300 ease-out",

@@ -8,7 +8,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #02040c;
+    --paper: #010205;
     --ink: #f7f3ef;
     --muted: #9aa3b2;
     --line: #2f3848;
