@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useRef, useState } from "react"
 import { useTranslations } from "next-intl"
 import { MenuIcon, SearchIcon } from "lucide-react"
 
@@ -9,57 +10,72 @@ import { cn } from "@/lib/utils"
 import { useUser } from "@/hooks/useUser"
 import { isNavHrefActive, navItems } from "@/lib/navigation/model"
 import type { NavigationItem } from "@/lib/config"
+import { SIDE_MENU_PANEL_ID, SIDE_MENU_SCRIM_ID } from "@/lib/pwa/shell-motion"
 import { useNavigationSheet } from "@/contexts/NavigationSheetContext"
-import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer"
+import { SearchContainer } from "@/components/layout/search"
 
 import { SideMenuFooter } from "./SideMenuFooter"
 import { SideMenuProfile } from "./SideMenuProfile"
 import { SideMenuRecent } from "./SideMenuRecent"
+import { useSideMenuMotion } from "./useSideMenuMotion"
 
-type SideMenuProps = {
-  onRequestSearch?: () => void
+/** Header button for signed-out visitors. Signed-in users open the menu from their avatar. */
+export function SideMenuTrigger() {
+  const { user, isLoading } = useUser()
+  const { isOpen, openSheet } = useNavigationSheet()
+  const tMenu = useTranslations("layout.navSheet")
+
+  if (user && !isLoading) return null
+
+  return (
+    <button
+      type="button"
+      onClick={openSheet}
+      aria-label={tMenu("openMenu")}
+      aria-expanded={isOpen}
+      aria-controls={SIDE_MENU_PANEL_ID}
+      className="hover:bg-accent/60 flex size-10 cursor-pointer items-center justify-center rounded-full transition-colors active:scale-[0.95] lg:hidden"
+    >
+      <MenuIcon className="size-5" />
+    </button>
+  )
 }
 
 /**
- * Phone navigation menu. One profile row, one search field, the main destinations as large rows,
- * recently viewed products, and a quiet footer. Signed-in users open it from their avatar.
+ * Phone navigation menu. It sits fixed under the app shell; opening it slides the page
+ * right to reveal it, ChatGPT-style. Must render outside `[data-app-shell]`.
  */
-export function SideMenu({ onRequestSearch }: SideMenuProps) {
+export function SideMenu() {
   const pathname = usePathname()
-  const { user, isLoading } = useUser()
   const { isOpen, setOpen } = useNavigationSheet()
+  const [searchOpen, setSearchOpen] = useState(false)
+  const panelRef = useRef<HTMLDivElement>(null)
+  const scrimRef = useRef<HTMLDivElement>(null)
   const tNav = useTranslations("nav")
   const tMenu = useTranslations("layout.navSheet")
+  const tHeader = useTranslations("layout.header")
 
+  useSideMenuMotion(isOpen, setOpen, panelRef, scrimRef)
   const close = () => setOpen(false)
 
   return (
-    <Drawer direction="left" open={isOpen} onOpenChange={setOpen}>
-      {isLoading || !user ? (
-        <DrawerTrigger className="inline-flex lg:hidden" asChild>
-          <button
-            type="button"
-            className="hover:bg-accent/60 flex size-10 cursor-pointer items-center justify-center rounded-full transition-colors active:scale-[0.95]"
-            aria-label={tMenu("openMenu")}
-          >
-            <MenuIcon className="size-5" />
-          </button>
-        </DrawerTrigger>
-      ) : null}
-
-      <DrawerContent
-        direction="left"
-        className="w-[min(85vw,340px)] max-w-none gap-0 rounded-none border-r-0 px-2 pt-[max(0.75rem,env(safe-area-inset-top,0px))] shadow-[24px_0_60px_-30px_rgba(0,0,0,0.5)]"
+    <>
+      <div
+        ref={panelRef}
+        id={SIDE_MENU_PANEL_ID}
+        role="dialog"
+        aria-modal="true"
+        aria-label={tMenu("title")}
+        tabIndex={-1}
+        className="bg-background invisible fixed inset-y-0 left-0 z-0 flex w-[min(85vw,340px)] flex-col px-2 pt-[max(0.75rem,env(safe-area-inset-top,0px))] outline-none data-[revealed]:visible lg:hidden"
       >
-        <DrawerTitle className="sr-only">{tMenu("title")}</DrawerTitle>
-
         <SideMenuProfile isActive={isNavHrefActive("/profile", pathname)} onNavigate={close} />
 
         <button
           type="button"
           onClick={() => {
             close()
-            onRequestSearch?.()
+            setSearchOpen(true)
           }}
           className="bg-foreground/5 hover:bg-foreground/10 text-muted-foreground mx-1 mt-2 flex h-11 items-center gap-2.5 rounded-full px-4 text-left text-[15px] transition-colors"
         >
@@ -79,12 +95,29 @@ export function SideMenu({ onRequestSearch }: SideMenuProps) {
               />
             ))}
           </nav>
-          <SideMenuRecent onNavigate={close} />
+          <SideMenuRecent key={pathname} onNavigate={close} />
         </div>
 
         <SideMenuFooter onNavigate={close} />
-      </DrawerContent>
-    </Drawer>
+      </div>
+
+      <div
+        ref={scrimRef}
+        id={SIDE_MENU_SCRIM_ID}
+        aria-hidden
+        onClick={close}
+        className={cn(
+          "invisible fixed inset-0 z-[2] touch-none bg-black opacity-0 data-[revealed]:visible lg:hidden",
+          !isOpen && "pointer-events-none",
+        )}
+      />
+
+      <SearchContainer open={searchOpen} onOpenChange={setSearchOpen} registerKeyboardShortcut={false}>
+        <button type="button" tabIndex={-1} className="sr-only" aria-hidden>
+          {tHeader("openSearchFromMenu")}
+        </button>
+      </SearchContainer>
+    </>
   )
 }
 

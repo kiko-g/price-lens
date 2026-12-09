@@ -7,10 +7,12 @@ import { Header } from "./Header"
 import { AppSidebar } from "./AppSidebar"
 import { MobileBottomStack } from "./MobileBottomStack"
 import { PWAInstallPrompt } from "@/components/pwa/PWAInstallPrompt"
+import { NavigationSheetProvider } from "@/contexts/NavigationSheetContext"
 import { ControlledFooter } from "./ControlledFooter"
-import { EdgeSwipeBack } from "./EdgeSwipeBack"
+import { EdgeSwipe } from "./EdgeSwipe"
 import { ScrollToTop } from "./ScrollToTop"
 import { WelcomeToast } from "./WelcomeToast"
+import { SideMenu } from "./side-menu/SideMenu"
 
 type MainLayoutProps = {
   children: React.ReactNode
@@ -20,7 +22,8 @@ type MainLayoutProps = {
 
 /**
  * App shell: desktop (lg+) gets a sticky sidebar + slim header; mobile keeps the header,
- * bottom nav and navigation sheet. Admin routes render their own shell.
+ * bottom nav and the side menu, which sits outside the shell so the shell can slide over it.
+ * Admin routes render their own shell.
  */
 export function MainLayout({ children, sidebarDefaultCollapsed = false }: MainLayoutProps) {
   const pathname = usePathname()
@@ -35,22 +38,25 @@ export function MainLayout({ children, sidebarDefaultCollapsed = false }: MainLa
     )
 
   return (
-    <div data-app-shell className="flex min-h-dvh w-full">
-      <EdgeSwipeBack />
-      <ScrollToTop />
-      <Suspense>
-        <WelcomeToast />
-      </Suspense>
-      <AppSidebar defaultCollapsed={sidebarDefaultCollapsed} />
-      <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
-        <Header />
-        <OfflineNotice />
-        <div className="flex flex-1 flex-col pb-[var(--mobile-bottom-stack,calc(8rem+env(safe-area-inset-bottom,0px)))] lg:pb-0">
-          {children}
+    <NavigationSheetProvider>
+      <EdgeSwipe />
+      <SideMenu />
+      <div data-app-shell className="flex min-h-dvh w-full">
+        <ScrollToTop />
+        <Suspense>
+          <WelcomeToast />
+        </Suspense>
+        <AppSidebar defaultCollapsed={sidebarDefaultCollapsed} />
+        <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
+          <Header />
+          <OfflineNotice />
+          <div className="flex flex-1 flex-col pb-[var(--mobile-bottom-stack,calc(8rem+env(safe-area-inset-bottom,0px)))] lg:pb-0">
+            {children}
+          </div>
+          <ControlledFooter />
         </div>
-        <ControlledFooter />
+        <MobileBottomStack />
       </div>
-      <MobileBottomStack />
-    </div>
+    </NavigationSheetProvider>
   )
 }
