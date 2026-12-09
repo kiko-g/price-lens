@@ -11,6 +11,9 @@ import { GlyphScan, GlyphSearch } from "@/components/icons/lince-glyphs"
 import { BarcodeScanButton } from "@/components/scan"
 import { SearchContainer } from "@/components/layout/search"
 
+const CAPSULE =
+  "bg-card/85 ring-foreground/[0.06] pointer-events-auto flex items-center rounded-full p-1 shadow-[0_8px_30px_-10px_rgba(0,0,0,0.35)] ring-1 backdrop-blur-xl backdrop-saturate-150"
+
 export function BottomNav() {
   const pathname = usePathname()
   const { user } = useUser()
@@ -19,53 +22,49 @@ export function BottomNav() {
   const tHeader = useTranslations("layout.header")
 
   return (
-    <nav className="px-3 pt-2 pb-3" aria-label={tBottom("primary")}>
-      <div className="flex items-center gap-2">
-        <div className="bg-card text-card-foreground border-border flex min-w-0 flex-1 items-center justify-around border px-1 py-1 shadow-sm sm:px-2">
-          {bottomTabs.map((item) => {
-            const isActive = isNavHrefActive(item.href, pathname)
-
-            const resolvedHref = item.href === "/profile" && !user ? "/login" : item.href
-
-            const label = tNav(item.key)
-            return (
-              <Link
-                key={item.key}
-                href={resolvedHref}
-                className={cn(
-                  "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-2 py-1 transition-all duration-200 sm:px-2.5",
-                  isActive ? "text-foreground" : "text-muted-foreground",
-                )}
-                aria-label={label}
-              >
-                {isActive && <span aria-hidden className="bg-primary ember-glow absolute -top-1.5 h-0.5 w-6" />}
-                <item.icon className={cn("size-5 shrink-0", isActive && "text-primary")} />
-                <span className="text-[10px] leading-tight font-medium max-[380px]:hidden">{label}</span>
-              </Link>
-            )
-          })}
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2">
-          <SearchContainer registerKeyboardShortcut={false}>
-            <button
-              type="button"
-              className="border-border bg-card text-card-foreground hover:bg-accent flex size-12 items-center justify-center border shadow-sm transition-transform active:scale-95"
-              aria-label={tHeader("searchProducts")}
+    <nav className="flex items-center gap-2 px-3 pt-2 pb-2" aria-label={tBottom("primary")}>
+      <div className={cn(CAPSULE, "min-w-0 flex-1")}>
+        {bottomTabs.map((item) => {
+          const isActive = isNavHrefActive(item.href, pathname)
+          const resolvedHref = item.href === "/profile" && !user ? "/login" : item.href
+          const label = tNav(item.key)
+          return (
+            <Link
+              key={item.key}
+              href={resolvedHref}
+              aria-label={label}
+              aria-current={isActive ? "page" : undefined}
+              className={cn(
+                "flex h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full transition-colors duration-200",
+                isActive ? "bg-foreground/[0.07] text-foreground" : "text-muted-foreground active:bg-foreground/5",
+              )}
             >
-              <GlyphSearch className="size-5" />
-            </button>
-          </SearchContainer>
-          <BarcodeScanButton>
-            <button
-              type="button"
-              className="bg-primary text-primary-foreground ember-glow flex size-12 items-center justify-center shadow-sm transition-transform active:scale-95"
-              aria-label={tBottom("scan")}
-            >
-              <GlyphScan className="size-5" />
-            </button>
-          </BarcodeScanButton>
-        </div>
+              <item.icon className={cn("size-5 shrink-0", isActive && "text-primary")} />
+              <span className="text-[10px] leading-tight font-medium max-[380px]:hidden">{label}</span>
+            </Link>
+          )
+        })}
+      </div>
+
+      <div className={cn(CAPSULE, "shrink-0")}>
+        <SearchContainer registerKeyboardShortcut={false}>
+          <button
+            type="button"
+            className="text-foreground active:bg-foreground/5 flex size-12 items-center justify-center rounded-full transition-colors"
+            aria-label={tHeader("searchProducts")}
+          >
+            <GlyphSearch className="size-5" />
+          </button>
+        </SearchContainer>
+        <BarcodeScanButton>
+          <button
+            type="button"
+            className="text-primary active:bg-foreground/5 flex size-12 items-center justify-center rounded-full transition-colors"
+            aria-label={tBottom("scan")}
+          >
+            <GlyphScan className="size-5" />
+          </button>
+        </BarcodeScanButton>
       </div>
     </nav>
   )

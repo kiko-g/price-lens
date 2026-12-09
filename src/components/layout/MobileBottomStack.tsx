@@ -70,11 +70,12 @@ export function MobileBottomStack() {
   return (
     <div
       ref={stackRef}
+      data-shell-fixed-bottom=""
       className={cn(
-        "bg-background border-border/40 fixed inset-x-0 bottom-0 z-50 border-t shadow-[0_-8px_30px_-12px_rgba(0,0,0,0.08)] transition-transform duration-300 ease-out dark:shadow-[0_-8px_30px_-12px_rgba(0,0,0,0.45)]",
+        "pointer-events-none fixed inset-x-0 bottom-0 z-50 transition-transform duration-300 ease-out",
         "pb-[env(safe-area-inset-bottom,0px)]",
         !debugMode && "lg:hidden",
-        navCollapsed && !bannerVisible && !fabVisible && "translate-y-full",
+        navCollapsed && !bannerVisible && !fabVisible && "translate-y-[calc(100%+1rem)]",
       )}
     >
       <PWAInstallFAB

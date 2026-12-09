@@ -50,7 +50,9 @@ export function PWAInstallBanner({
       role="dialog"
       aria-label={t("aria")}
       className={cn(
-        embedded ? "" : "fixed inset-x-0 bottom-0 z-50 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))]",
+        embedded
+          ? "pointer-events-auto px-3 pt-2"
+          : "fixed inset-x-0 bottom-0 z-50 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))]",
         !forceDesktop && "lg:hidden",
         "transition-all duration-300 ease-out",
         animateIn ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0",
@@ -60,7 +62,7 @@ export function PWAInstallBanner({
         className={cn(
           "flex items-center gap-3",
           embedded
-            ? "px-3 py-2.5"
+            ? "bg-card/85 ring-foreground/[0.06] rounded-3xl px-3 py-2.5 shadow-[0_8px_30px_-10px_rgba(0,0,0,0.35)] ring-1 backdrop-blur-xl"
             : "border-border bg-background/95 rounded-xl border px-3.5 py-3 shadow-lg backdrop-blur-sm",
         )}
       >
