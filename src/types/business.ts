@@ -77,25 +77,6 @@ export type SortByType = (typeof sortByTypes)[number]
 /** Default /products `sort` when the URL omits it (browse without an active search). */
 export const DEFAULT_BROWSE_SORT: SortByType = "updated-newest"
 
-export const sortTypesLabels: {
-  [key in SortByType]: string
-} = {
-  relevance: "Best match (search)",
-  "a-z": "A to Z",
-  "z-a": "Z to A",
-  "price-low-high": "High to Low",
-  "price-high-low": "Low to High",
-  "created-newest": "Newest First",
-  "created-oldest": "Oldest First",
-  "updated-newest": "Recently Updated",
-  "updated-oldest": "Least Recently",
-  "price-drop": "Biggest Price Drops",
-  "price-drop-smart": "Price drops (history-weighted)",
-  "price-increase": "Biggest Price Increases",
-  "best-discount": "Best Discounts",
-  "only-nulls": "Invalid products",
-}
-
 export const getSortByType = (sortBy: string) => {
   if (sortByTypes.includes(sortBy as SortByType)) return sortBy as SortByType
   return DEFAULT_BROWSE_SORT
