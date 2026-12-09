@@ -881,6 +881,13 @@ export type Database = {
         Args: { active_priorities: number[] }
         Returns: number
       }
+      count_tracked_products_by_priority: {
+        Args: { p_origin_ids: number[]; p_priorities: number[] }
+        Returns: {
+          priority: number
+          total: number
+        }[]
+      }
       delete_canonical_product: {
         Args: { target_id: number }
         Returns: undefined
