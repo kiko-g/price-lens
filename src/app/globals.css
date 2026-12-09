@@ -20,7 +20,7 @@
   --base-800: oklch(0.27 0.032 264);
   --base-900: oklch(0.205 0.032 265);
   --base-950: oklch(0.16 0.028 266);
-  --base-1000: oklch(0.11 0.022 268);
+  --base-1000: oklch(0.085 0.014 268);
 
   /* Primary: orange → red (Lince). Light steps lean orange, dark steps lean red. */
   --primary-50: oklch(0.9802 0.0162 62.5);
@@ -127,12 +127,12 @@
 }
 
 .dark {
-  /* OLED-dark navy. The old #212121 flat gray read as a washed mid-gray on phones. */
+  /* Near-black with a hint of navy. Cards separate by a slight lift, not by borders. */
   --background: var(--base-1000);
   --foreground: #f3f2f0;
-  --card: var(--base-900);
+  --card: var(--base-950);
   --card-foreground: var(--foreground);
-  --popover: var(--base-800);
+  --popover: var(--base-900);
   --popover-foreground: var(--foreground);
 
   --primary: var(--primary-500);
@@ -155,7 +155,7 @@
   --info-foreground: var(--color-white);
   --warning: oklch(0.666 0.16 65);
   --warning-foreground: var(--color-white);
-  --border: var(--base-700);
+  --border: oklch(1 0 0 / 0.08);
   --input: var(--base-800);
   --ring: var(--primary-500);
   --chart-1: oklch(0.5325 0.1679 262.29);
@@ -169,7 +169,7 @@
   --sidebar-primary-foreground: var(--color-white);
   --sidebar-accent: var(--base-800);
   --sidebar-accent-foreground: var(--color-white);
-  --sidebar-border: var(--base-700);
+  --sidebar-border: oklch(1 0 0 / 0.06);
   --sidebar-ring: var(--primary-500);
 
   --primary-glow: 22 100% 60%;
