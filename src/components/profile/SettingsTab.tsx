@@ -95,10 +95,15 @@ export function SettingsTab() {
             <p className="text-muted-foreground text-xs">{t("account.signOutHint")}</p>
           </div>
 
-          <Button variant="outline" size="sm" onClick={() => {
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
               clearFavoritesMirror()
               void signOut()
-            }} className="w-fit">
+            }}
+            className="w-fit"
+          >
             <LogOutIcon className="h-4 w-4" />
             {tCommon("actions.signOut")}
           </Button>

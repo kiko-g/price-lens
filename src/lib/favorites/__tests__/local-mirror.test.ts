@@ -57,9 +57,9 @@ describe("favoritesToUpload", () => {
   const mirror = { ownerId: "anon-old", ids: [1, 2, 3] }
 
   it("restores into a new anonymous account after the session was lost", () => {
-    expect(favoritesToUpload({ mirror, server: [2], userId: "anon-new", isAnonymous: true, pendingMerge: false })).toEqual(
-      [1, 3],
-    )
+    expect(
+      favoritesToUpload({ mirror, server: [2], userId: "anon-new", isAnonymous: true, pendingMerge: false }),
+    ).toEqual([1, 3])
   })
 
   it("merges into a Google account only when a merge is pending", () => {

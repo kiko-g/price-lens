@@ -451,11 +451,7 @@ export function StoreProductCard({ sp, imagePriority = false, favoritedAt, showB
 
               <ShareButton sp={sp} appearAs="responsive-item" />
 
-              <ResponsiveActionsMenuItem
-                variant="love"
-                onClick={handleFavoriteClick}
-                disabled={isFavoritePending}
-              >
+              <ResponsiveActionsMenuItem variant="love" onClick={handleFavoriteClick} disabled={isFavoritePending}>
                 {isFavorited ? t("favorite.remove") : t("favorite.add")}
                 <HeartIcon />
               </ResponsiveActionsMenuItem>

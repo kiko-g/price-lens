@@ -24,7 +24,8 @@ export function isEmbeddedAppShell(): boolean {
 /** iPhone or iPad Safari tab. WebKit may clear site storage after 7 days without a visit, unless installed. */
 export function isIosBrowserTab(): boolean {
   if (typeof window === "undefined") return false
-  const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  const isIos =
+    /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
   return isIos && !isEmbeddedAppShell()
 }
 

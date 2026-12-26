@@ -97,7 +97,10 @@ async function GuestFavorites() {
                   <Link href="/deals">{t("seeDeals")}</Link>
                 </Button>
               </div>
-              <Link href="/login?next=/favorites" className="text-muted-foreground text-sm underline-offset-4 hover:underline">
+              <Link
+                href="/login?next=/favorites"
+                className="text-muted-foreground text-sm underline-offset-4 hover:underline"
+              >
                 {t("haveAccount")}
               </Link>
             </div>
