@@ -8,7 +8,7 @@ import { ArrowRightIcon } from "lucide-react"
 import { SupermarketChainBadge } from "@/components/products/SupermarketChainBadge"
 import { Badge } from "@/components/ui/badge"
 import { isLocale, type Locale } from "@/i18n/config"
-import type { HomepageDrop } from "@/lib/business/homepage-drop"
+import type { HomepageDrop } from "@/lib/business/deals"
 import { formatDiscountPercentWithMinus } from "@/lib/business/product"
 import { formatPrice } from "@/lib/i18n/format"
 
@@ -28,7 +28,7 @@ export function HomeDropGrid({ products }: { products: HomepageDrop[] }) {
           <p className="text-muted-foreground mt-1 max-w-xl text-sm leading-relaxed">{t("subtitle")}</p>
         </div>
         <Link
-          href="/products?sort=price-drop"
+          href="/deals"
           className="text-foreground hover:text-primary inline-flex shrink-0 items-center gap-1 text-sm font-medium"
         >
           {t("viewAll")}
@@ -69,7 +69,7 @@ function HomeDropCard({ product, locale }: { product: HomepageDrop; locale: Loca
             roundedness="sm"
             className="text-[10px] leading-none font-bold tracking-tight"
           >
-            {formatDiscountPercentWithMinus(Math.abs(product.changeRatio), 0)}
+            {formatDiscountPercentWithMinus(product.percent, 0)}
           </Badge>
         </div>
       </div>

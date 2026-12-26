@@ -372,18 +372,26 @@
   "deals": {
     "page": {
       "title": "Promoções & Descidas de preço",
-      "subtitle": "As maiores descidas de preço e os melhores descontos no momento, em supermercados portugueses."
+      "subtitle": "Descidas de preço recentes e descontos novos nos supermercados portugueses, os melhores primeiro."
     },
     "filters": {
       "allStores": "Todas as lojas",
       "drawerTitle": "Supermercado",
       "drawerDescription": "Mostra promoções de uma cadeia ou de todas as lojas acompanhadas.",
       "mobileTriggerHint": "Toca para mudar de loja",
-      "drawerClose": "Fechar"
+      "drawerClose": "Fechar",
+      "allCategories": "Todas as categorias",
+      "categoriesLabel": "Categoria",
+      "minDiscountLabel": "Desconto mínimo",
+      "anyDiscount": "Qualquer desconto",
+      "minDiscountOption": "{value}% ou mais",
+      "sortLabel": "Ordenar por",
+      "clear": "Limpar filtros"
     },
-    "tabs": {
-      "priceDrops": "Descidas",
-      "discounts": "Descontos"
+    "sort": {
+      "best": "Melhores promoções",
+      "savings": "Mais € poupados",
+      "percent": "Maior desconto"
     },
     "pagination": {
       "showingRange": "A mostrar {from}–{to}",
@@ -409,9 +417,7 @@
       "retry": "Tentar de novo"
     },
     "empty": {
-      "drops": "Não há descidas recentes que cumpram estas regras (preço válido, variação nas últimas duas semanas, tamanho plausível). Tenta outra loja ou volta mais tarde: a lista preenche à medida que os dados são atualizados.",
-      "discounts": "Sem descontos relevantes para este filtro. Tenta outra loja.",
-      "all": "Não há promoções que correspondam a este filtro de momento (juntamos descidas recentes e descontos em loja com limites sensatos). Tenta outra loja ou volta mais tarde à medida que os preços são atualizados."
+      "all": "Não há promoções para estes filtros de momento. Uma promoção é uma descida de preço nas últimas duas semanas ou um desconto em loja que começou há pouco. Experimenta outros filtros ou volta mais tarde."
     }
   },
   "favoritesPage": {
@@ -546,10 +552,10 @@
       }
     },
     "popularProducts": {
-      "title": "Descidas na mercearia",
-      "subtitle": "Comida e bebida que desceu, ainda à venda. O preço riscado é o anterior.",
-      "viewAll": "Ver descidas",
-      "priceDifference": "Menos {amount} que no preço anterior"
+      "title": "As melhores promoções de hoje",
+      "subtitle": "Descidas de preço recentes e descontos novos. O preço riscado é o de antes da promoção.",
+      "viewAll": "Ver todas as promoções",
+      "priceDifference": "Poupas {amount}"
     },
     "marketPulse": {
       "heading": "Hoje nas prateleiras",

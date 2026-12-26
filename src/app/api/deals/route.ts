@@ -4,9 +4,7 @@ import { resolveUser } from "@/lib/supabase/tools"
 import { DEFAULT_DEALS_PAGE_LIMIT, MAX_DEALS_PAGE_LIMIT } from "@/lib/queries/deals-constants"
 import { queryDealsFeed } from "@/lib/queries/deals-feed"
 import type { StoreProductWithMeta } from "@/lib/queries/store-products/types"
-import { SupermarketChain } from "@/types/business"
-
-const VALID_DEAL_ORIGINS = [SupermarketChain.Continente, SupermarketChain.Auchan, SupermarketChain.PingoDoce] as const
+import { parseDealMinDiscount, parseDealOrigin, parseDealSort, parsePositiveInt } from "@/lib/business/deals"
 
 /**
  * GET /api/deals
@@ -15,6 +13,9 @@ const VALID_DEAL_ORIGINS = [SupermarketChain.Continente, SupermarketChain.Auchan
  * - page: 1-based (default 1)
  * - limit: page size (default 20, max 100)
  * - origin: single store origin id (e.g. Continente=1); invalid values ignored
+ * - category: canonical category id (includes descendants)
+ * - min: minimum discount in whole percent (10, 20, 30 or 50)
+ * - sort: best (default), savings or percent
  */
 export async function GET(req: NextRequest) {
   try {
@@ -25,19 +26,15 @@ export async function GET(req: NextRequest) {
     const limitRaw = parseInt(params.get("limit") ?? String(DEFAULT_DEALS_PAGE_LIMIT), 10)
     const limit = isNaN(limitRaw) || limitRaw < 1 ? DEFAULT_DEALS_PAGE_LIMIT : Math.min(limitRaw, MAX_DEALS_PAGE_LIMIT)
 
-    let originId: number | undefined
-    const originParam = params.get("origin")?.trim()
-    if (originParam) {
-      const n = parseInt(originParam.split(",")[0] ?? "", 10)
-      if (!isNaN(n) && VALID_DEAL_ORIGINS.includes(n as (typeof VALID_DEAL_ORIGINS)[number])) {
-        originId = n
-      }
-    }
+    const originId = parseDealOrigin(params.get("origin"))
+    const categoryId = parsePositiveInt(params.get("category"))
+    const minDiscount = parseDealMinDiscount(params.get("min"))
+    const sort = parseDealSort(params.get("sort"))
 
     const supabase = createClient()
     const userPromise = resolveUser(supabase)
 
-    const result = await queryDealsFeed({ page, limit, originId }, supabase)
+    const result = await queryDealsFeed({ page, limit, originId, categoryId, minDiscount, sort }, supabase)
 
     if (result.error) {
       return NextResponse.json({ error: result.error.message }, { status: 500 })

@@ -1215,6 +1215,19 @@ export type Database = {
           total: number
         }[]
       }
+      current_deals: {
+        Args: { p_origin_id?: number }
+        Returns: {
+          category: string
+          category_2: string
+          category_3: string
+          deal_percent: number
+          deal_rank: number
+          deal_savings: number
+          origin_id: number
+          store_product_id: number
+        }[]
+      }
       delete_canonical_product: {
         Args: { target_id: number }
         Returns: undefined
@@ -1250,6 +1263,30 @@ export type Database = {
           total_products: number
           total_tuples: number
           unmapped_tuples: number
+        }[]
+      }
+      get_deal_category_counts: {
+        Args: { p_min_discount?: number; p_origin_id?: number }
+        Returns: {
+          category_id: number
+          deals: number
+          name: string
+        }[]
+      }
+      get_deals_feed: {
+        Args: {
+          p_category_id?: number
+          p_limit?: number
+          p_min_discount?: number
+          p_offset?: number
+          p_origin_id?: number
+          p_sort?: string
+        }
+        Returns: {
+          deal_percent: number
+          deal_rank: number
+          deal_savings: number
+          store_product_id: number
         }[]
       }
       get_distinct_categories: {

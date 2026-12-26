@@ -6,7 +6,7 @@ import { SCRAPING_ORIGINS } from "@/lib/business/scrape-policy"
 import { StoreOrigin } from "@/lib/scrapers/types"
 import type { Database } from "@/types/supabase"
 
-vi.mock("@/lib/queries/homepage-drops", () => ({ getHomepageDrops: vi.fn() }))
+vi.mock("@/lib/queries/deals-feed", () => ({ getHomepageDrops: vi.fn() }))
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: vi.fn() }))
 vi.mock("next/cache", () => ({ unstable_cache: (read: () => Promise<unknown>) => read }))
 
@@ -35,9 +35,7 @@ describe("fetchTrackedCountsByPriority", () => {
       p_origin_ids: [...SCRAPING_ORIGINS],
       p_priorities: [...ACTIVE_PRIORITIES],
     })
-    expect(counts).toEqual(
-      Object.fromEntries(ACTIVE_PRIORITIES.map((p) => [p, p === 5 ? 1200 : p === 3 ? 9000 : 0])),
-    )
+    expect(counts).toEqual(Object.fromEntries(ACTIVE_PRIORITIES.map((p) => [p, p === 5 ? 1200 : p === 3 ? 9000 : 0])))
   })
 
   it("reports the Postgres error code when the message is empty", async () => {

@@ -3,12 +3,18 @@ import axios, { isAxiosError } from "axios"
 
 import type { StoreProductWithMeta } from "@/lib/queries/store-products/types"
 import { DEFAULT_DEALS_PAGE_LIMIT } from "@/lib/queries/deals-constants"
+import type { DealCategoryCount, DealSort } from "@/lib/business/deals"
 
 export interface DealsQueryParams {
   page: number
   limit?: number
   /** Single origin id; omit for all stores */
   origin?: number
+  /** Canonical category id; includes its descendants */
+  category?: number
+  /** Whole percent */
+  minDiscount?: number
+  sort?: DealSort
 }
 
 export interface DealsPagination {
@@ -30,14 +36,23 @@ function paramsToSearchParams(params: DealsQueryParams): Record<string, string> 
     page: String(params.page),
     limit: String(params.limit ?? DEFAULT_DEALS_PAGE_LIMIT),
   }
-  if (params.origin != null) {
-    searchParams.origin = String(params.origin)
-  }
+  if (params.origin != null) searchParams.origin = String(params.origin)
+  if (params.category != null) searchParams.category = String(params.category)
+  if (params.minDiscount != null) searchParams.min = String(params.minDiscount)
+  if (params.sort && params.sort !== "best") searchParams.sort = params.sort
   return searchParams
 }
 
 export function generateDealsQueryKey(params: DealsQueryParams): readonly unknown[] {
-  return ["deals", params.page, params.limit ?? DEFAULT_DEALS_PAGE_LIMIT, params.origin ?? "all"] as const
+  return [
+    "deals",
+    params.page,
+    params.limit ?? DEFAULT_DEALS_PAGE_LIMIT,
+    params.origin ?? "all",
+    params.category ?? "all",
+    params.minDiscount ?? 0,
+    params.sort ?? "best",
+  ] as const
 }
 
 export async function fetchDeals(params: DealsQueryParams, signal?: AbortSignal): Promise<DealsQueryResult> {
@@ -101,4 +116,29 @@ export function useDeals(params: DealsQueryParams, options: UseDealsOptions = {}
     pagination: result?.pagination ?? null,
     refetch: query.refetch,
   }
+}
+
+async function fetchDealCategories(
+  params: { origin?: number; minDiscount?: number },
+  signal?: AbortSignal,
+): Promise<DealCategoryCount[]> {
+  const searchParams: Record<string, string> = {}
+  if (params.origin != null) searchParams.origin = String(params.origin)
+  if (params.minDiscount != null) searchParams.min = String(params.minDiscount)
+  try {
+    const response = await axios.get("/api/deals/categories", { params: searchParams, signal })
+    return response.data.data as DealCategoryCount[]
+  } catch (error) {
+    if (!axios.isCancel(error)) console.error("[useDealCategories] fetch failed:", error)
+    throw error
+  }
+}
+
+export function useDealCategories(params: { origin?: number; minDiscount?: number }) {
+  return useQuery({
+    queryKey: ["deal-categories", params.origin ?? "all", params.minDiscount ?? 0] as const,
+    queryFn: ({ signal }) => fetchDealCategories(params, signal),
+    staleTime: 1000 * 60 * 5,
+    placeholderData: keepPreviousData,
+  })
 }
