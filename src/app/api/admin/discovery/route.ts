@@ -22,7 +22,9 @@ function parseMaxUrls(value: unknown): number {
   return Math.min(parsed, DISCOVERY_MAX_NEW_PER_RUN)
 }
 
+/** A source that lists no products is broken (blocked or redesigned), even without an error. */
 function runStatus(result: DiscoveryResult): DiscoveryRun["status"] {
+  if (result.urlsFound === 0) return "failed"
   return result.errors.length > 0 && result.urlsNew === 0 && result.urlsMoved === 0 ? "failed" : "completed"
 }
 

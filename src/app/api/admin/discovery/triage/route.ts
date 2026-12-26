@@ -3,6 +3,9 @@ import { runTriage, runGovernanceAudit } from "@/lib/discovery/triage"
 
 export const maxDuration = 300
 
+/** Each listing is scraped with a delay, so larger batches would outrun maxDuration. */
+const MAX_TRIAGE_BATCH = 120
+
 /**
  * GET /api/admin/discovery/triage
  *
@@ -12,7 +15,7 @@ export const maxDuration = 300
  *
  * Query params:
  * - mode: "triage" (default) | "audit"
- * - batch: number of products to process (triage only, default: 50)
+ * - batch: number of products to process (triage only, default: 80, max: 120)
  * - scope: "parked" (default) | "full" — audit scope. "full" evaluates ALL products.
  * - dry: "true" for dry run
  * - verbose: "true" for detailed logging
@@ -24,7 +27,8 @@ export async function GET(req: NextRequest) {
   try {
     const searchParams = req.nextUrl.searchParams
     const mode = searchParams.get("mode") || "triage"
-    const batchSize = searchParams.get("batch") ? parseInt(searchParams.get("batch")!, 10) : undefined
+    const batchParam = parseInt(searchParams.get("batch") ?? "", 10)
+    const batchSize = batchParam > 0 ? Math.min(batchParam, MAX_TRIAGE_BATCH) : undefined
     const dryRun = searchParams.get("dry") === "true"
     const verbose = searchParams.get("verbose") === "true"
     const originId = searchParams.get("origin") ? parseInt(searchParams.get("origin")!, 10) : undefined

@@ -156,21 +156,26 @@ export async function runSitemapDiscovery(originId: number, options: DiscoveryOp
       }
 
       if (!options.dryRun) {
-        const { error: insertError } = await supabase.from("store_products").insert(
-          batch.map(({ url }) => ({
-            url,
-            origin_id: config.originId,
-            created_at: now(),
-            available: true,
-            priority: null, // Pending triage
-          })),
-        )
+        const { data: inserted, error: insertError } = await supabase
+          .from("store_products")
+          .upsert(
+            batch.map(({ url }) => ({
+              url,
+              origin_id: config.originId,
+              created_at: now(),
+              available: true,
+              priority: null, // Pending triage
+            })),
+            { onConflict: "url", ignoreDuplicates: true },
+          )
+          .select("url")
 
         if (insertError) {
           errors.push(`Insert error: ${insertError.message}`)
         } else {
-          urlsNew += batch.length
-          newUrls.push(...batch.slice(0, 10).map((p) => p.url))
+          const insertedUrls = (inserted ?? []).map((row) => row.url).filter((url): url is string => Boolean(url))
+          urlsNew += insertedUrls.length
+          newUrls.push(...insertedUrls.slice(0, 10))
         }
       } else {
         urlsNew += batch.length

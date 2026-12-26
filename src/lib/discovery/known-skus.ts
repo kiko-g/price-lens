@@ -23,13 +23,15 @@ type SkuConfig = {
 /** Throws on read errors: treating every SKU as unknown would insert the whole store again. */
 export async function fetchKnownSkus(config: SkuConfig): Promise<KnownSkus> {
   const supabase = createAdminClient()
-  const { data, error } = await fetchAll(() =>
-    supabase
-      .from("store_products")
-      .select("id, url")
-      .eq("origin_id", config.originId)
-      .not("url", "is", null)
-      .order("id", { ascending: true }),
+  const { data, error } = await fetchAll(
+    () =>
+      supabase
+        .from("store_products")
+        .select("id, url")
+        .eq("origin_id", config.originId)
+        .not("url", "is", null)
+        .order("id", { ascending: true }),
+    { maxPages: 500 },
   )
   if (error) throw new Error(`Failed to load existing listings: ${error.message}`)
 

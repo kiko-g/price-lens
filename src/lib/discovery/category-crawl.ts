@@ -254,27 +254,32 @@ export async function runCategoryCrawlDiscovery(
       }
 
       if (!options.dryRun) {
-        const { error: insertError } = await supabase.from("store_products").insert(
-          batch.map(({ url }) => {
-            const cats = config.categoryExtractor?.(url)
-            return {
-              url,
-              origin_id: config.originId,
-              created_at: now(),
-              available: true,
-              priority: null,
-              ...(cats?.category && { category: cats.category }),
-              ...(cats?.category2 && { category_2: cats.category2 }),
-              ...(cats?.category3 && { category_3: cats.category3 }),
-            }
-          }),
-        )
+        const { data: inserted, error: insertError } = await supabase
+          .from("store_products")
+          .upsert(
+            batch.map(({ url }) => {
+              const cats = config.categoryExtractor?.(url)
+              return {
+                url,
+                origin_id: config.originId,
+                created_at: now(),
+                available: true,
+                priority: null,
+                ...(cats?.category && { category: cats.category }),
+                ...(cats?.category2 && { category_2: cats.category2 }),
+                ...(cats?.category3 && { category_3: cats.category3 }),
+              }
+            }),
+            { onConflict: "url", ignoreDuplicates: true },
+          )
+          .select("url")
 
         if (insertError) {
           errors.push(`Insert error: ${insertError.message}`)
         } else {
-          urlsNew += batch.length
-          newUrls.push(...batch.slice(0, 10).map((p) => p.url))
+          const insertedUrls = (inserted ?? []).map((row) => row.url).filter((url): url is string => Boolean(url))
+          urlsNew += insertedUrls.length
+          newUrls.push(...insertedUrls.slice(0, 10))
         }
       } else {
         urlsNew += batch.length

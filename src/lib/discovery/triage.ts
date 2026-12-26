@@ -195,6 +195,8 @@ export async function runTriage(options: TriageOptions = {}): Promise<TriageResu
     .is("name", null)
     .not("url", "is", null)
     .not("origin_id", "is", null)
+    // Failed attempts stamp scraped_at, so they move behind listings never tried.
+    .order("scraped_at", { ascending: true, nullsFirst: true })
     .order("created_at", { ascending: true })
     .limit(batchSize)
 
