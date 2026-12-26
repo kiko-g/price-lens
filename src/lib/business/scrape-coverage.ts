@@ -8,10 +8,13 @@ import {
   type RefreshPolicy,
 } from "@/lib/business/scrape-policy"
 import { getHomepageDrops } from "@/lib/queries/homepage-drops"
+import { createAdminClient } from "@/lib/supabase/server"
 import type { Database } from "@/types/supabase"
+import { unstable_cache } from "next/cache"
 
 const PAGE_SIZE = 900
 const RECENT_VIEW_DAYS = 30
+const TRACKED_COUNTS_REVALIDATE_SECONDS = 6 * 60 * 60
 
 export async function fetchAllFavoriteProductIds(supabase: SupabaseClient<Database>): Promise<number[]> {
   const ids: number[] = []
@@ -70,24 +73,32 @@ export async function fetchDemandProductIds(supabase: SupabaseClient<Database>, 
 
 /** Available products per active priority across the stores currently being scraped. */
 export async function fetchTrackedCountsByPriority(supabase: SupabaseClient<Database>): Promise<Record<number, number>> {
-  const entries = await Promise.all(
-    ACTIVE_PRIORITIES.map(async (priority) => {
-      const { count, error } = await supabase
-        .from("store_products")
-        .select("id", { count: "exact", head: true })
-        .in("origin_id", [...SCRAPING_ORIGINS])
-        .eq("available", true)
-        .eq("priority", priority)
-        .not("url", "is", null)
+  const { data, error } = await supabase.rpc("count_tracked_products_by_priority", {
+    p_origin_ids: [...SCRAPING_ORIGINS],
+    p_priorities: [...ACTIVE_PRIORITIES],
+  })
 
-      if (error) {
-        throw new Error(`Failed to count P${priority} products: ${error.message || error.code}`)
-      }
-      return [priority, count ?? 0] as const
-    }),
-  )
-  return Object.fromEntries(entries)
+  if (error) {
+    const detail = [error.code, error.message, error.details, error.hint].filter(Boolean).join(" | ")
+    throw new Error(`Failed to count tracked products by priority: ${detail || "no error detail"}`)
+  }
+
+  const counts: Record<number, number> = Object.fromEntries(ACTIVE_PRIORITIES.map((priority) => [priority, 0]))
+  for (const row of data ?? []) {
+    counts[row.priority] = row.total
+  }
+  return counts
 }
+
+/**
+ * Tier sizes only move when products are triaged, so one full-table scan every few
+ * hours is enough. A failed count is not cached and is retried on the next run.
+ */
+const readCachedTrackedCounts = unstable_cache(
+  () => fetchTrackedCountsByPriority(createAdminClient()),
+  ["tracked-counts-by-priority", SCRAPING_ORIGINS.join(","), ACTIVE_PRIORITIES.join(",")],
+  { revalidate: TRACKED_COUNTS_REVALIDATE_SECONDS },
+)
 
 /**
  * Limited stores that answered 403 within the cooldown. A failed lookup counts as
@@ -123,7 +134,7 @@ export type ScrapeCoverage = {
 
 export async function resolveScrapeCoverage(supabase: SupabaseClient<Database>, now: Date): Promise<ScrapeCoverage> {
   const [countsByPriority, demandIds] = await Promise.all([
-    fetchTrackedCountsByPriority(supabase),
+    readCachedTrackedCounts(),
     fetchDemandProductIds(supabase, now),
   ])
   return {

@@ -6,26 +6,36 @@ import { createClient } from "@/lib/supabase/server"
  * Called from the product detail page client-side.
  */
 export async function POST(req: NextRequest) {
+  let body: { store_product_id?: unknown }
   try {
-    const { store_product_id } = await req.json()
-    if (!store_product_id) {
-      return NextResponse.json({ error: "store_product_id required" }, { status: 400 })
-    }
+    body = await req.json()
+  } catch (error) {
+    console.error("[api/views] Invalid JSON body:", error)
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 })
+  }
 
+  const storeProductId = body.store_product_id
+  if (!storeProductId) {
+    return NextResponse.json({ error: "store_product_id required" }, { status: 400 })
+  }
+
+  try {
     const supabase = createClient()
     const {
       data: { user },
     } = await supabase.auth.getUser()
 
-    // Insert view (fire-and-forget, don't block on this)
-    await supabase.from("product_views").insert({
-      store_product_id,
+    const { error: viewError } = await supabase.from("product_views").insert({
+      store_product_id: storeProductId,
       user_id: user?.id || null,
     })
+    if (viewError) {
+      console.error("[api/views] Failed to record view:", viewError)
+      return NextResponse.json({ error: "Could not record view" }, { status: 500 })
+    }
 
-    // Also log daily visit for streak tracking if user is logged in
     if (user) {
-      await supabase.from("user_activity_log").upsert(
+      const { error: activityError } = await supabase.from("user_activity_log").upsert(
         {
           user_id: user.id,
           activity_type: "daily_visit",
@@ -33,10 +43,14 @@ export async function POST(req: NextRequest) {
         },
         { onConflict: "user_id,activity_type,activity_date" },
       )
+      if (activityError) {
+        console.error("[api/views] Failed to log daily visit:", activityError)
+      }
     }
 
     return NextResponse.json({ ok: true })
-  } catch {
-    return NextResponse.json({ ok: true })
+  } catch (error) {
+    console.error("[api/views] Unexpected failure:", error)
+    return NextResponse.json({ error: "Could not record view" }, { status: 500 })
   }
 }
