@@ -46,6 +46,7 @@ import {
   ChevronUp,
   ContrastIcon,
   CrownIcon,
+  TargetIcon,
   DollarSignIcon,
   FlaskConicalIcon,
   GaugeIcon,
@@ -92,6 +93,7 @@ const NAV_GROUPS: { label: string | null; items: NavItem[] }[] = [
     items: [
       { title: "Categories", href: "/admin/categories", icon: LayersIcon },
       { title: "Priorities", href: "/admin/priorities", icon: CrownIcon },
+      { title: "Relevance", href: "/admin/relevance", icon: TargetIcon },
       { title: "AI Classifier", href: "/admin/priorities/ai", icon: SparklesIcon },
     ],
   },

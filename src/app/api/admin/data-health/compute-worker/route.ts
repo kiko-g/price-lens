@@ -1,11 +1,34 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createAdminClient } from "@/lib/supabase/server"
+import { computeStoreProductRelevance } from "@/lib/queries/relevance"
 
-export const maxDuration = 120
+export const maxDuration = 300
+
+type StepResult = { ok: true; [key: string]: unknown } | { ok: false; error: string }
+
+async function computeSnapshot(triggeredBy: string): Promise<StepResult> {
+  const supabase = createAdminClient()
+  const { data, error } = await supabase.rpc("compute_data_health_snapshot", { p_triggered_by: triggeredBy })
+  if (error) return { ok: false, error: error.message }
+  const result = data as Record<string, unknown>
+  return { ok: true, snapshot_id: result.snapshot_id, duration_ms: result.duration_ms }
+}
+
+async function computeRelevance(): Promise<StepResult> {
+  try {
+    const run = await computeStoreProductRelevance()
+    return { ok: true, scored: run.scored, changed: run.changed, removed: run.removed, duration_ms: run.duration_ms }
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : "Unknown error" }
+  }
+}
 
 /**
  * GET  /api/admin/data-health/compute-worker — Vercel cron target (daily)
  * POST /api/admin/data-health/compute-worker — QStash / manual target
+ *
+ * Computes the data-health snapshot and the nightly product relevance scores. The steps are
+ * independent: one failing does not skip the other, but either failing returns 500.
  */
 async function handler(req: NextRequest) {
   const triggeredBy = req.method === "GET" ? "cron" : "manual"
@@ -15,26 +38,28 @@ async function handler(req: NextRequest) {
   }
 
   try {
-    console.log(`[data-health/compute-worker] Starting snapshot (${triggeredBy})…`)
-    const start = performance.now()
+    console.log(`[data-health/compute-worker] Starting (${triggeredBy})…`)
 
-    const supabase = createAdminClient()
-    const { data, error } = await supabase.rpc("compute_data_health_snapshot", {
-      p_triggered_by: triggeredBy,
-    })
-
-    const elapsed = Math.round(performance.now() - start)
-
-    if (error) {
-      console.error(`[data-health/compute-worker] RPC error after ${elapsed}ms:`, error.message)
-      return NextResponse.json({ error: error.message }, { status: 500 })
+    const snapshot = await computeSnapshot(triggeredBy)
+    if (snapshot.ok) {
+      console.log(
+        `[data-health/compute-worker] Snapshot #${snapshot.snapshot_id} computed in ${snapshot.duration_ms}ms`,
+      )
+    } else {
+      console.error("[data-health/compute-worker] Snapshot RPC error:", snapshot.error)
     }
 
-    const snapshotId = (data as Record<string, unknown>).snapshot_id
-    const durationMs = (data as Record<string, unknown>).duration_ms
-    console.log(`[data-health/compute-worker] Snapshot #${snapshotId} computed in ${durationMs}ms`)
+    const relevance = await computeRelevance()
+    if (relevance.ok) {
+      console.log(
+        `[data-health/compute-worker] Relevance: ${relevance.scored} scored, ${relevance.changed} changed, ${relevance.removed} removed in ${relevance.duration_ms}ms`,
+      )
+    } else {
+      console.error("[data-health/compute-worker] Relevance error:", relevance.error)
+    }
 
-    return NextResponse.json({ ok: true, snapshot_id: snapshotId, duration_ms: durationMs })
+    const ok = snapshot.ok && relevance.ok
+    return NextResponse.json({ ok, snapshot, relevance }, { status: ok ? 200 : 500 })
   } catch (error) {
     console.error("[data-health/compute-worker] Unhandled error:", error)
     return NextResponse.json({ error: error instanceof Error ? error.message : "Unknown error" }, { status: 500 })

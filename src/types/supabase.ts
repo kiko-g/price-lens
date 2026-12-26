@@ -740,6 +740,33 @@ export type Database = {
         }
         Relationships: []
       }
+      store_product_relevance: {
+        Row: {
+          relevance: number
+          store_product_id: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          relevance: number
+          store_product_id: number
+          updated_at?: string
+        }
+        Update: {
+          relevance?: number
+          store_product_id?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_product_relevance_store_product_id_fkey"
+            columns: ["store_product_id"]
+            isOneToOne: true
+            referencedRelation: "store_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_products: {
         Row: {
           available: boolean
@@ -1157,6 +1184,10 @@ export type Database = {
         Args: { p_triggered_by?: string }
         Returns: Json
       }
+      compute_store_product_relevance: {
+        Args: { p_weights: Json }
+        Returns: Json
+      }
       count_canonical_products: {
         Args: {
           min_barcodes?: number
@@ -1264,6 +1295,10 @@ export type Database = {
           updated_at: string
         }[]
       }
+      get_relevance_priority_comparison: {
+        Args: { p_daily_threshold?: number; p_limit?: number; p_low_threshold?: number }
+        Returns: Json
+      }
       get_schedule_stats: {
         Args: { priority_refresh_hours?: Json }
         Returns: {
@@ -1365,6 +1400,19 @@ export type Database = {
         Args: { p_batch_size?: number }
         Returns: Json
       }
+      relevance_score: {
+        Args: {
+          p_category_priority: number
+          p_favorites: number
+          p_has_barcode: boolean
+          p_fresh: boolean
+          p_manual_priority: number
+          p_multi_chain: boolean
+          p_views_30d: number
+          p_weights: Json
+        }
+        Returns: number
+      }
       resolve_category_governance: {
         Args: {
           p_category: string
@@ -1465,6 +1513,19 @@ export type Database = {
             }
             Returns: Json
           }
+      store_product_relevance_inputs: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          category_priority: number
+          favorites: number
+          fresh: boolean
+          has_barcode: boolean
+          manual_priority: number
+          multi_chain: boolean
+          store_product_id: number
+          views_30d: number
+        }[]
+      }
     }
     Enums: {
       plan_tier: "free" | "plus"
