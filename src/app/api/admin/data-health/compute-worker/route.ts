@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createAdminClient } from "@/lib/supabase/server"
 import { computeStoreProductRelevance } from "@/lib/queries/relevance"
+import { applyBarcodeSuccessors } from "@/lib/queries/successors"
 
 export const maxDuration = 300
 
@@ -23,12 +24,22 @@ async function computeRelevance(): Promise<StepResult> {
   }
 }
 
+async function applySuccessors(): Promise<StepResult> {
+  try {
+    const run = await applyBarcodeSuccessors()
+    return { ok: true, upserted: run.upserted, removed: run.removed, total: run.total }
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : "Unknown error" }
+  }
+}
+
 /**
  * GET  /api/admin/data-health/compute-worker — Vercel cron target (daily)
  * POST /api/admin/data-health/compute-worker — QStash / manual target
  *
- * Computes the data-health snapshot and the nightly product relevance scores. The steps are
- * independent: one failing does not skip the other, but either failing returns 500.
+ * Computes the data-health snapshot, the nightly product relevance scores, and same-barcode
+ * successor links. The steps are independent: one failing does not skip the others, but any
+ * failing returns 500.
  */
 async function handler(req: NextRequest) {
   const triggeredBy = req.method === "GET" ? "cron" : "manual"
@@ -58,8 +69,17 @@ async function handler(req: NextRequest) {
       console.error("[data-health/compute-worker] Relevance error:", relevance.error)
     }
 
-    const ok = snapshot.ok && relevance.ok
-    return NextResponse.json({ ok, snapshot, relevance }, { status: ok ? 200 : 500 })
+    const successors = await applySuccessors()
+    if (successors.ok) {
+      console.log(
+        `[data-health/compute-worker] Successors: ${successors.upserted} linked, ${successors.removed} removed, ${successors.total} total`,
+      )
+    } else {
+      console.error("[data-health/compute-worker] Successors error:", successors.error)
+    }
+
+    const ok = snapshot.ok && relevance.ok && successors.ok
+    return NextResponse.json({ ok, snapshot, relevance, successors }, { status: ok ? 200 : 500 })
   } catch (error) {
     console.error("[data-health/compute-worker] Unhandled error:", error)
     return NextResponse.json({ error: error instanceof Error ? error.message : "Unknown error" }, { status: 500 })

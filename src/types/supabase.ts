@@ -767,6 +767,43 @@ export type Database = {
           },
         ]
       }
+      store_product_successors: {
+        Row: {
+          applied_at: string
+          predecessor_id: number
+          reason: string
+          successor_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          applied_at?: string
+          predecessor_id: number
+          reason?: string
+          successor_id: number
+        }
+        Update: {
+          applied_at?: string
+          predecessor_id?: number
+          reason?: string
+          successor_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_product_successors_predecessor_id_fkey"
+            columns: ["predecessor_id"]
+            isOneToOne: true
+            referencedRelation: "store_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_product_successors_successor_id_fkey"
+            columns: ["successor_id"]
+            isOneToOne: false
+            referencedRelation: "store_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_products: {
         Row: {
           available: boolean
@@ -1172,6 +1209,10 @@ export type Database = {
       }
     }
     Functions: {
+      apply_barcode_successors: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       bulk_link_trade_items: {
         Args: { cp_ids: number[]; ti_ids: number[] }
         Returns: number
@@ -1347,6 +1388,10 @@ export type Database = {
           total: number
           unavailable: number
         }[]
+      }
+      get_store_product_successor: {
+        Args: { p_store_product_id: number }
+        Returns: number
       }
       get_unsynced_high_priority_products: {
         Args: Record<PropertyKey, never>
