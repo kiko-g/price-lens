@@ -6,7 +6,7 @@
  * RELEVANCE_WEIGHTS from the compute worker. `computeRelevance` mirrors the SQL `relevance_score`
  * so the weights can be unit-tested and explained in the admin UI; change both together.
  *
- * Shadow mode: the scheduler still reads `priority`.
+ * The scheduler turns relevance into refresh intervals in refresh-schedule.ts.
  */
 
 export const RELEVANCE_WEIGHTS = {
@@ -38,7 +38,7 @@ export type RelevanceInputs = {
   manualPriority: number | null
 }
 
-/** Refreshed daily when relevance reaches this score (comparison only until the scheduler switches). */
+/** The scheduler's top refresh tier (refresh-schedule.ts) starts at this score. */
 export const RELEVANCE_DAILY_THRESHOLD = 70
 /** Below this, a priority-5 product is flagged as a disagreement. */
 export const RELEVANCE_LOW_THRESHOLD = 20

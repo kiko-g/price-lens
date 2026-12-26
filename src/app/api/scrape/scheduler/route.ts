@@ -12,12 +12,10 @@ import {
 } from "@/lib/qstash"
 import { analyzeSchedulerCapacity } from "@/lib/business/priority"
 import { getLaneQuotasPerRun } from "@/lib/business/scrape-budget"
-import {
-  fetchBlockedLimitedOrigins,
-  resolveScrapeCoverage,
-  type ScrapeCoverage,
-} from "@/lib/business/scrape-coverage"
-import { computeRefreshPolicy, LIMITED_ORIGINS } from "@/lib/business/scrape-policy"
+import { fetchBlockedLimitedOrigins, resolveScrapeCoverage, type ScrapeCoverage } from "@/lib/business/scrape-coverage"
+import { computeRefreshPolicy, LIMITED_ORIGINS, type RefreshPolicy } from "@/lib/business/scrape-policy"
+import { relevanceFallbackReason } from "@/lib/business/refresh-schedule"
+import { getRelevanceLastRun } from "@/lib/queries/relevance"
 import { persistSchedulerRun } from "@/lib/business/scheduler-runs"
 import {
   buildLaneFillStats,
@@ -26,6 +24,7 @@ import {
   fetchLongTailLaneProducts,
   fetchSlaLaneProducts,
   type LaneProduct,
+  type MaintenancePlan,
 } from "@/lib/business/scheduler-lanes"
 import { toScrapeBatchProductPayload } from "@/lib/business/scheduler-product"
 
@@ -36,7 +35,8 @@ export const maxDuration = 300 // 5 minutes at most to find and queue products
  *
  * Triggered by Vercel cron every 30 minutes.
  *
- * Lane A (SLA): stale demand products daily, then P5..P2 on budget-fitted intervals (scrape-policy.ts)
+ * Lane A (SLA): stale demand products daily, then category maintenance on budget-fitted intervals from
+ *   relevance and price volatility (refresh-schedule.ts), or P5..P2 (scrape-policy.ts) while relevance is stale
  * Lane B (Healing, ~10%): favorites/views, failed scrapes, phantoms, graveyard
  * Lane C (Long tail, ~10%): P1 round-robin + discovery skeleton triage drip
  */
@@ -75,10 +75,10 @@ export async function GET(req: NextRequest) {
       `[Scheduler] Refresh policy: ${demandIds.length} demand products daily, maintenance stretched ×${policy.stretchFactor.toFixed(1)} (${JSON.stringify(policy.refreshHours)}h)`,
     )
 
+    const maintenancePlan = await resolveMaintenancePlan(policy, now)
+
     const blockedOrigins = await fetchBlockedLimitedOrigins(supabase, now)
-    const unblockedLimitedOrigins = LIMITED_ORIGINS.map((o) => o.originId).filter(
-      (id) => !blockedOrigins.includes(id),
-    )
+    const unblockedLimitedOrigins = LIMITED_ORIGINS.map((o) => o.originId).filter((id) => !blockedOrigins.includes(id))
     if (blockedOrigins.length > 0) {
       console.warn(`[Scheduler] Skipping limited origins after recent 403s: ${blockedOrigins.join(", ")}`)
     }
@@ -102,7 +102,7 @@ export async function GET(req: NextRequest) {
     )
 
     const [slaResult, healingResult, longTailResult] = await Promise.all([
-      fetchSlaLaneProducts(supabase, now, laneQuotas.sla, policy.refreshHours, demandIds, unblockedLimitedOrigins),
+      fetchSlaLaneProducts(supabase, now, laneQuotas.sla, maintenancePlan, demandIds, unblockedLimitedOrigins),
       fetchHealingLaneProducts(supabase, now, laneQuotas.healing),
       fetchLongTailLaneProducts(supabase, laneQuotas.longTail),
     ])
@@ -115,18 +115,22 @@ export async function GET(req: NextRequest) {
     console.log(
       `[Scheduler] Demand products queued this run: ${slaResult.demandCount} (+${slaResult.limitedCount} from limited origins)`,
     )
+    const refreshSource = slaResult.maintenanceSource
+    const relevanceSchedule = slaResult.relevanceSchedule
+    if (relevanceSchedule) {
+      console.log(
+        `[Scheduler] Maintenance by relevance: ${relevanceSchedule.tracked} tracked, ${relevanceSchedule.requiredDaily}/day unstretched, stretched ×${relevanceSchedule.stretch}`,
+      )
+    } else {
+      console.log("[Scheduler] Maintenance by priority intervals")
+    }
 
     const slaSorted = sortSlaByUrgency(slaResult.products, now, policy.refreshHours)
-    const productsToSchedule = buildScheduleQueue(
-      slaSorted,
-      healingResult.products,
-      longTailResult.products,
-      {
-        sla: laneQuotas.sla,
-        healing: laneQuotas.healing,
-        longTail: laneQuotas.longTail,
-      },
-    )
+    const productsToSchedule = buildScheduleQueue(slaSorted, healingResult.products, longTailResult.products, {
+      sla: laneQuotas.sla,
+      healing: laneQuotas.healing,
+      longTail: laneQuotas.longTail,
+    })
 
     if (productsToSchedule.length === 0) {
       console.info("🛜 [Scheduler] No products to schedule across any lane")
@@ -144,6 +148,8 @@ export async function GET(req: NextRequest) {
         message: "No products to schedule",
         scheduled: 0,
         lanes: laneFill,
+        refreshSource,
+        relevanceSchedule,
         schedulerRunId,
         duration,
       })
@@ -151,10 +157,7 @@ export async function GET(req: NextRequest) {
 
     const actualBacklogSize = slaResult.backlogSize ?? productsToSchedule.length
     const batchesNeeded = Math.ceil(productsToSchedule.length / WORKER_BATCH_SIZE)
-    const dynamicMaxBatches = Math.min(
-      MAX_BATCHES_PER_RUN,
-      Math.max(5, batchesNeeded),
-    )
+    const dynamicMaxBatches = Math.min(MAX_BATCHES_PER_RUN, Math.max(5, batchesNeeded))
     const maxProductsToSend = Math.min(
       productsToSchedule.length,
       dynamicMaxBatches * WORKER_BATCH_SIZE,
@@ -170,7 +173,7 @@ export async function GET(req: NextRequest) {
       if (product.lane !== "sla") {
         return { ...product, urgencyScore: 0, hoursOverdue: 0 }
       }
-      const thresholdHours = policy.refreshHours[product.priority ?? 0] ?? 24
+      const thresholdHours = refreshHoursFor(product, policy.refreshHours)
       const updatedAt = product.updated_at ? new Date(product.updated_at) : new Date(0)
       const hoursAgo = (now.getTime() - updatedAt.getTime()) / (1000 * 60 * 60)
       return {
@@ -250,6 +253,8 @@ export async function GET(req: NextRequest) {
         byPriority,
         byLane,
         lanes: laneFill,
+        refreshSource,
+        relevanceSchedule,
         schedulerRunId,
         batchWorkerUrl,
         hasQstashToken: !!process.env.QSTASH_TOKEN,
@@ -331,6 +336,8 @@ export async function GET(req: NextRequest) {
       byPriority,
       byLane,
       lanes: laneFill,
+      refreshSource,
+      relevanceSchedule,
       schedulerRunId,
       qstash: {
         success: qstashSuccess,
@@ -388,11 +395,32 @@ function sortSlaByUrgency(products: LaneProduct[], now: Date, refreshHours: Reco
   })
 }
 
+async function resolveMaintenancePlan(policy: RefreshPolicy, now: Date): Promise<MaintenancePlan> {
+  const priorityPlan: MaintenancePlan = { source: "priority", refreshHours: policy.refreshHours }
+  try {
+    const reason = relevanceFallbackReason(await getRelevanceLastRun(), now)
+    if (reason) {
+      console.warn(`[Scheduler] Using priority intervals: ${reason}`)
+      return priorityPlan
+    }
+  } catch (error) {
+    console.error("[Scheduler] relevance_last_run lookup failed, using priority intervals:", error)
+    return priorityPlan
+  }
+  return { source: "relevance", dailyCapacity: policy.maintenanceCapacity, fallbackRefreshHours: policy.refreshHours }
+}
+
+function refreshHoursFor(product: LaneProduct, refreshHours: Record<number, number>): number {
+  return product.refreshHours ?? refreshHours[product.priority ?? 0] ?? 24
+}
+
 function urgencyForProduct(product: LaneProduct, now: Date, refreshHours: Record<number, number>): number {
-  const thresholdHours = refreshHours[product.priority ?? 0] ?? 24
+  const thresholdHours = refreshHoursFor(product, refreshHours)
   const updatedAt = product.updated_at ? new Date(product.updated_at) : new Date(0)
   const hoursAgo = (now.getTime() - updatedAt.getTime()) / (1000 * 60 * 60)
   const baseUrgency = hoursAgo / thresholdHours
+  // Relevance intervals already include volatility.
+  if (product.refreshHours !== undefined) return baseUrgency
   const cv = product.price_stats_cv_ln_90d
   const volatilityBoost = typeof cv === "number" && Number.isFinite(cv) && cv > 1e-9 ? Math.min(0.35, cv / 0.12) : 0
   return baseUrgency * (1 + volatilityBoost)

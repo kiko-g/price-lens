@@ -1377,6 +1377,16 @@ export type Database = {
         Args: { p_daily_threshold?: number; p_limit?: number; p_low_threshold?: number }
         Returns: Json
       }
+      get_relevance_refresh_queue: {
+        Args: {
+          p_daily_capacity: number
+          p_limit: number
+          p_origin_ids: number[]
+          p_policy: Json
+          p_retry_hours?: number
+        }
+        Returns: Json
+      }
       get_schedule_stats: {
         Args: { priority_refresh_hours?: Json }
         Returns: {
@@ -1481,6 +1491,15 @@ export type Database = {
       refresh_store_product_price_stats_batch: {
         Args: { p_batch_size?: number }
         Returns: Json
+      }
+      refresh_volatility_factor: {
+        Args: {
+          p_cv: number
+          p_saturation: number
+          p_stable: number
+          p_volatile: number
+        }
+        Returns: number
       }
       relevance_score: {
         Args: {

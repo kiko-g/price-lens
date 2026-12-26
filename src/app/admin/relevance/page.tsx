@@ -5,6 +5,7 @@ import {
   type RelevanceRun,
 } from "@/lib/business/relevance"
 import { getRelevanceComparison, getRelevanceLastRun } from "@/lib/queries/relevance"
+import { RELEVANCE_STALE_HOURS } from "@/lib/business/refresh-schedule"
 
 import { Badge } from "@/components/ui/badge"
 import { Callout } from "@/components/ui/callout"
@@ -42,7 +43,8 @@ export default async function AdminRelevancePage() {
           <div>
             <h1 className="text-2xl font-bold">Relevance</h1>
             <p className="text-muted-foreground text-sm">
-              Shadow mode: computed nightly next to priority. The scheduler still uses priority.
+              Computed nightly. The scheduler refreshes products by relevance tier and price volatility, and falls back
+              to priority when the last run is more than {RELEVANCE_STALE_HOURS} hours old.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">

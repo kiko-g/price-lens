@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { ACTIVE_PRIORITIES } from "@/lib/business/priority"
+import { REFRESH_SCHEDULE_POLICY, type RefreshSource } from "@/lib/business/refresh-schedule"
 import type { ScrapeLane } from "@/lib/business/scrape-budget"
 import { fetchAllFavoriteProductIds } from "@/lib/business/scrape-coverage"
 import {
@@ -17,7 +18,7 @@ import {
   type ScrapeableLaneProduct,
   type SchedulerProductRow,
 } from "@/lib/business/scheduler-product"
-import type { Database } from "@/types/supabase"
+import type { Database, Json } from "@/types/supabase"
 
 export { SCHEDULER_COLUMNS, type LaneProduct, type SchedulerProductRow } from "@/lib/business/scheduler-product"
 
@@ -141,6 +142,91 @@ async function fetchOverdueMaintenanceProducts(
   }
 }
 
+/** How category maintenance picks products this run. Relevance falls back to priority if its query fails. */
+export type MaintenancePlan =
+  | { source: "relevance"; dailyCapacity: number; fallbackRefreshHours: Record<number, number> }
+  | { source: "priority"; refreshHours: Record<number, number> }
+
+export type RelevanceScheduleSummary = { stretch: number; requiredDaily: number; tracked: number }
+
+type RelevanceQueue = {
+  stretch: number
+  required_daily: number
+  tracked: number
+  backlog: number
+  products: { id: number; relevance: number; interval_hours: number; due_ratio: number }[]
+}
+
+type MaintenanceResult = LaneFetchResult & {
+  source: RefreshSource
+  relevanceSchedule: RelevanceScheduleSummary | null
+}
+
+/** Category maintenance — the most overdue products by relevance tier and price volatility. */
+async function fetchRelevanceMaintenanceProducts(
+  supabase: SupabaseClient<Database>,
+  dailyCapacity: number,
+  limit: number,
+): Promise<LaneFetchResult & { relevanceSchedule: RelevanceScheduleSummary }> {
+  const { data, error } = await supabase.rpc("get_relevance_refresh_queue", {
+    p_policy: REFRESH_SCHEDULE_POLICY as unknown as Json,
+    p_origin_ids: [...SCRAPING_ORIGINS],
+    p_daily_capacity: dailyCapacity,
+    p_limit: Math.max(limit, 0),
+  })
+  if (error) throw new Error(`get_relevance_refresh_queue failed: ${error.message}`)
+
+  const queue = data as unknown as RelevanceQueue
+  const relevanceSchedule = { stretch: queue.stretch, requiredDaily: queue.required_daily, tracked: queue.tracked }
+  if (queue.products.length === 0) return { products: [], backlogSize: queue.backlog, relevanceSchedule }
+
+  const { data: rows, error: rowsError } = await supabase
+    .from("store_products")
+    .select(SCHEDULER_COLUMNS)
+    .in(
+      "id",
+      queue.products.map((item) => item.id),
+    )
+  if (rowsError) throw new Error(`relevance queue rows failed: ${rowsError.message}`)
+
+  const rowsById = new Map(parseSchedulerProductRows(rows).map((row) => [row.id, row]))
+  const products = queue.products.flatMap((item): LaneProduct[] => {
+    const row = rowsById.get(item.id)
+    if (!row || !isScrapeableSchedulerProduct(row)) return []
+    return [{ ...row, lane: "sla", refreshHours: item.interval_hours }]
+  })
+  return { products, backlogSize: queue.backlog, relevanceSchedule }
+}
+
+async function fetchMaintenanceProducts(
+  supabase: SupabaseClient<Database>,
+  now: Date,
+  plan: MaintenancePlan,
+  limit: number,
+): Promise<MaintenanceResult> {
+  switch (plan.source) {
+    case "relevance":
+      try {
+        return {
+          ...(await fetchRelevanceMaintenanceProducts(supabase, plan.dailyCapacity, limit)),
+          source: "relevance",
+        }
+      } catch (error) {
+        console.error("[Scheduler] Relevance maintenance failed, using priority intervals:", error)
+        const fallback = await fetchOverdueMaintenanceProducts(supabase, now, plan.fallbackRefreshHours, limit)
+        return { ...fallback, source: "priority", relevanceSchedule: null }
+      }
+    case "priority": {
+      const result = await fetchOverdueMaintenanceProducts(supabase, now, plan.refreshHours, limit)
+      return { ...result, source: "priority", relevanceSchedule: null }
+    }
+    default: {
+      const exhaustive: never = plan
+      throw new Error(`Unknown maintenance plan: ${JSON.stringify(exhaustive)}`)
+    }
+  }
+}
+
 /**
  * Lane A — stale demand products in fully scraped stores, then a capped handful from
  * unblocked limited stores, then overdue category maintenance. Urgency-sorted by caller.
@@ -149,10 +235,17 @@ export async function fetchSlaLaneProducts(
   supabase: SupabaseClient<Database>,
   now: Date,
   limit: number,
-  refreshHours: Record<number, number>,
+  maintenancePlan: MaintenancePlan,
   demandIds: number[],
   unblockedLimitedOrigins: readonly number[],
-): Promise<LaneFetchResult & { demandCount: number; limitedCount: number }> {
+): Promise<
+  LaneFetchResult & {
+    demandCount: number
+    limitedCount: number
+    maintenanceSource: RefreshSource
+    relevanceSchedule: RelevanceScheduleSummary | null
+  }
+> {
   const demand = await fetchStaleDemandProducts(supabase, now, demandIds, SCRAPING_ORIGINS, limit)
   const limited = await fetchStaleDemandProducts(
     supabase,
@@ -161,10 +254,10 @@ export async function fetchSlaLaneProducts(
     unblockedLimitedOrigins,
     Math.min(LIMITED_ORIGIN_MAX_PER_RUN, limit - demand.products.length),
   )
-  const maintenance = await fetchOverdueMaintenanceProducts(
+  const maintenance = await fetchMaintenanceProducts(
     supabase,
     now,
-    refreshHours,
+    maintenancePlan,
     limit - demand.products.length - limited.products.length,
   )
 
@@ -178,6 +271,8 @@ export async function fetchSlaLaneProducts(
     backlogSize,
     demandCount: demand.products.length,
     limitedCount: limited.products.length,
+    maintenanceSource: maintenance.source,
+    relevanceSchedule: maintenance.relevanceSchedule,
   }
 }
 
@@ -367,11 +462,7 @@ export async function fetchLongTailLaneProducts(
   return { products: collected, backlogSize: p1Backlog }
 }
 
-export function mergeLaneProducts(
-  sla: LaneProduct[],
-  healing: LaneProduct[],
-  longTail: LaneProduct[],
-): LaneProduct[] {
+export function mergeLaneProducts(sla: LaneProduct[], healing: LaneProduct[], longTail: LaneProduct[]): LaneProduct[] {
   return dedupeById([...sla, ...healing, ...longTail])
 }
 

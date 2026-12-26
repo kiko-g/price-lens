@@ -26,7 +26,11 @@ export const SCHEDULER_COLUMNS = SCHEDULER_COLUMN_KEYS.join(", ")
 
 export type SchedulerProductRow = Pick<Tables<"store_products">, (typeof SCHEDULER_COLUMN_KEYS)[number]>
 
-export type LaneProduct = SchedulerProductRow & { lane: ScrapeLane }
+export type LaneProduct = SchedulerProductRow & {
+  lane: ScrapeLane
+  /** Budget-fitted interval from the relevance schedule; priority intervals apply when absent. */
+  refreshHours?: number
+}
 
 /** Row with the fields required to enqueue a scrape (filtered after `.select()`). */
 export type ScrapeableSchedulerProduct = SchedulerProductRow & {
