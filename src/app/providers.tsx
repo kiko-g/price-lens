@@ -6,6 +6,7 @@ import { ThemeProvider, useTheme } from "next-themes"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { UserProvider } from "@/contexts/UserContext"
 import { FooterProvider } from "@/contexts/FooterContext"
+import { FavoritesDeviceSync } from "@/components/favorites/FavoritesDeviceSync"
 import { chromeColorForTheme } from "@/lib/theme-chrome"
 
 function makeQueryClient() {
@@ -100,6 +101,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
             <FooterProvider>
               <ThemeWatcher />
               <ThemeChrome />
+              <FavoritesDeviceSync />
               {children}
             </FooterProvider>
           </UserProvider>

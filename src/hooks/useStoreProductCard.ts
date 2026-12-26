@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl"
 import axios, { AxiosError } from "axios"
 import type { StoreProduct } from "@/types"
 import { mergeStoreProductScrapeResponse } from "@/lib/store-product-scrape-response"
-import { useUser } from "@/hooks/useUser"
+import { useFavoriteAccess } from "@/hooks/useFavoriteAccess"
 import { useSetProductPriority } from "@/hooks/useSetProductPriority"
 
 export class ProductUnavailableError extends Error {
@@ -54,7 +54,7 @@ async function removeFavorite(storeProductId: number) {
  */
 export function useStoreProductCard(sp: StoreProduct) {
   const queryClient = useQueryClient()
-  const { user } = useUser()
+  const { resolveUser, recordFavoriteChange } = useFavoriteAccess()
   const tFav = useTranslations("toasts.favorites")
   const tUpd = useTranslations("toasts.productUpdate")
 
@@ -136,19 +136,19 @@ export function useStoreProductCard(sp: StoreProduct) {
     return sp.is_favorited ?? false
   }, [addFavoriteMutation.isPending, removeFavoriteMutation.isPending, sp.is_favorited])
 
-  const toggleFavorite = useCallback(async () => {
-    if (!user) {
-      toast.error(tFav("loginToManage"))
-      return
-    }
-    if (!sp.id) return
+  /** Resolves `needsSignIn` when there is no session and anonymous sign-in is unavailable. */
+  const toggleFavorite = useCallback(async (): Promise<{ needsSignIn: boolean }> => {
+    const productId = sp.id
+    if (!productId) return { needsSignIn: false }
 
-    if (isFavorited) {
-      removeFavoriteMutation.mutate()
-    } else {
-      addFavoriteMutation.mutate()
-    }
-  }, [user, sp.id, isFavorited, addFavoriteMutation, removeFavoriteMutation, tFav])
+    const user = await resolveUser()
+    if (!user) return { needsSignIn: true }
+
+    const favorited = !isFavorited
+    const mutation = favorited ? addFavoriteMutation : removeFavoriteMutation
+    mutation.mutate(undefined, { onSuccess: () => recordFavoriteChange(user, productId, favorited) })
+    return { needsSignIn: false }
+  }, [sp.id, resolveUser, isFavorited, addFavoriteMutation, removeFavoriteMutation, recordFavoriteChange])
 
   const updateFromSource = useCallback(() => {
     updateMutation.mutate()

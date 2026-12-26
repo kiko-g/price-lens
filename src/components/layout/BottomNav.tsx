@@ -16,7 +16,7 @@ const CAPSULE =
 
 export function BottomNav() {
   const pathname = usePathname()
-  const { user } = useUser()
+  const { user, isAnonymous } = useUser()
   const tNav = useTranslations("nav")
   const tBottom = useTranslations("layout.bottomNav")
   const tHeader = useTranslations("layout.header")
@@ -26,7 +26,7 @@ export function BottomNav() {
       <div className={cn(CAPSULE, "min-w-0 flex-1")}>
         {bottomTabs.map((item) => {
           const isActive = isNavHrefActive(item.href, pathname)
-          const resolvedHref = item.href === "/profile" && !user ? "/login" : item.href
+          const resolvedHref = item.href === "/profile" && (!user || isAnonymous) ? "/login" : item.href
           const label = tNav(item.key)
           return (
             <Link

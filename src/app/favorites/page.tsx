@@ -15,11 +15,11 @@ import { ProductGridWrapper } from "@/components/products/ProductGridWrapper"
 import { StoreProductCardSkeleton } from "@/components/products/skeletons/StoreProductCardSkeleton"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { EmptyStateView } from "@/components/ui/combo/state-views"
 import { Footer } from "@/components/layout/Footer"
 import { HideFooter } from "@/contexts/FooterContext"
 
-import { LogInIcon } from "lucide-react"
+import { HeartIcon } from "lucide-react"
 
 export async function generateMetadata(): Promise<Metadata> {
   return pageMetadataFromKey("favorites")
@@ -76,39 +76,46 @@ function LoadingFallback() {
   )
 }
 
+async function GuestFavorites() {
+  const t = await getTranslations("favoritesPage.guest")
+
+  return (
+    <main className="flex items-center justify-center lg:h-[calc(100dvh-var(--header-height))] lg:overflow-hidden">
+      <HideFooter />
+      <div className="container mx-auto max-w-2xl px-4 py-6">
+        <EmptyStateView
+          icon={HeartIcon}
+          title={t("title")}
+          message={t("description")}
+          actions={
+            <div className="flex w-full flex-col gap-3">
+              <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+                <Button asChild>
+                  <Link href="/products">{t("browseProducts")}</Link>
+                </Button>
+                <Button variant="outline" asChild>
+                  <Link href="/deals">{t("seeDeals")}</Link>
+                </Button>
+              </div>
+              <Link href="/login?next=/favorites" className="text-muted-foreground text-sm underline-offset-4 hover:underline">
+                {t("haveAccount")}
+              </Link>
+            </div>
+          }
+        />
+      </div>
+    </main>
+  )
+}
+
 interface PageProps {
   searchParams: Promise<{ [key: string]: string | undefined }>
 }
 
 export default async function FavoritesPage({ searchParams }: PageProps) {
   const { data: user } = await userQueries.getCurrentUser()
-  const t = await getTranslations("favoritesPage.unauth")
-
   if (!user) {
-    return (
-      <main className="flex items-center justify-center lg:h-[calc(100dvh-var(--header-height))] lg:overflow-hidden">
-        <HideFooter />
-        <div className="container mx-auto max-w-2xl px-4 py-6">
-          <Card className="text-center">
-            <CardHeader>
-              <div className="bg-muted mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full">
-                <LogInIcon className="h-8 w-8" />
-              </div>
-              <CardTitle>{t("title")}</CardTitle>
-              <CardDescription>{t("description")}</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3 sm:flex-row sm:justify-center">
-              <Button asChild>
-                <Link href="/login">{t("signIn")}</Link>
-              </Button>
-              <Button variant="outline" asChild>
-                <Link href="/products">{t("browseProducts")}</Link>
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
-      </main>
-    )
+    return <GuestFavorites />
   }
 
   const params = await searchParams

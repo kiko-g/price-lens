@@ -97,8 +97,12 @@ export function StoreProductCard({ sp, imagePriority = false, favoritedAt, showB
     hasUpdateError,
   } = useStoreProductCard(sp)
 
-  const { user, profile } = useUser()
+  const { profile } = useUser()
   const [loginPromptOpen, setLoginPromptOpen] = useState(false)
+  const handleFavoriteClick = async () => {
+    const { needsSignIn } = await toggleFavorite()
+    if (needsSignIn) setLoginPromptOpen(true)
+  }
   const t = useTranslations("products.card")
   const localeRaw = useLocale()
   const locale: Locale = isLocale(localeRaw) ? localeRaw : "pt"
@@ -232,18 +236,18 @@ export function StoreProductCard({ sp, imagePriority = false, favoritedAt, showB
               "bg-background dark:bg-background cursor-pointer disabled:cursor-not-allowed disabled:opacity-100",
               isFavoritePending && "disabled:opacity-50",
             )}
-            onClick={user ? toggleFavorite : () => setLoginPromptOpen(true)}
+            onClick={handleFavoriteClick}
             disabled={isFavoritePending}
-            title={user ? (isFavorited ? t("favorite.remove") : t("favorite.add")) : t("favorite.signInToAdd")}
+            title={isFavorited ? t("favorite.remove") : t("favorite.add")}
           >
             <HeartIcon
               className={cn(
                 "h-4 w-4",
-                user && isFavorited ? "fill-destructive stroke-destructive" : "stroke-foreground fill-none",
+                isFavorited ? "fill-destructive stroke-destructive" : "stroke-foreground fill-none",
               )}
             />
           </Button>
-          {!user && <LoginPrompt open={loginPromptOpen} onOpenChange={setLoginPromptOpen} />}
+          <LoginPrompt open={loginPromptOpen} onOpenChange={setLoginPromptOpen} />
         </div>
 
         <div className="absolute right-1.5 bottom-1.5 flex flex-col items-end">
@@ -449,10 +453,10 @@ export function StoreProductCard({ sp, imagePriority = false, favoritedAt, showB
 
               <ResponsiveActionsMenuItem
                 variant="love"
-                onClick={user ? toggleFavorite : () => setLoginPromptOpen(true)}
-                disabled={user ? isFavoritePending : false}
+                onClick={handleFavoriteClick}
+                disabled={isFavoritePending}
               >
-                {user && isFavorited ? t("favorite.remove") : t("favorite.add")}
+                {isFavorited ? t("favorite.remove") : t("favorite.add")}
                 <HeartIcon />
               </ResponsiveActionsMenuItem>
 

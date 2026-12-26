@@ -48,6 +48,17 @@ export async function signInWithGoogle(formData: FormData) {
 
   const callbackUrl = next ? `${origin}/auth/callback?next=${encodeURIComponent(next)}` : `${origin}/auth/callback`
 
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  // Anonymous visitors keep their user id (and favourites) by attaching Google to it.
+  if (user?.is_anonymous) {
+    const { data, error } = await supabase.auth.linkIdentity({ provider: "google", options: { redirectTo: callbackUrl } })
+    if (!error && data.url) return redirect(data.url)
+    console.error("[signInWithGoogle] linkIdentity failed, falling back to sign-in:", error)
+  }
+
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {

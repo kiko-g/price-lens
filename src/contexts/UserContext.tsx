@@ -1,11 +1,12 @@
 "use client"
 
-import { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from "react"
+import { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef, ReactNode } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { createClient } from "@/lib/supabase/client"
 import type { User, Session } from "@supabase/supabase-js"
 import { Profile } from "@/types"
 import { canAccessAdmin, canMutateAdmin, isReviewer } from "@/lib/auth/roles"
+import { getTurnstileToken } from "@/lib/auth/turnstile"
 
 // Query keys for react-query
 const PROFILE_QUERY_KEY = ["profile"] as const
@@ -20,13 +21,35 @@ interface UserContextValue {
   user: User | null
   session: Session | null
   profile: Profile | null
+  /** Signed in without an identity (Supabase anonymous user created on first personal action). */
+  isAnonymous: boolean
   isLoading: boolean
   isProfileLoading: boolean
   error: string | null
   refetchProfile: () => void
+  /**
+   * Returns the current user, creating an anonymous one if there is no session.
+   * Resolves to null when anonymous sign-ins are unavailable, so callers can fall back to sign-in.
+   */
+  ensureUser: () => Promise<User | null>
 }
 
 const UserContext = createContext<UserContextValue | undefined>(undefined)
+
+async function signInAnonymously(supabase: ReturnType<typeof createClient>): Promise<User | null> {
+  try {
+    const captchaToken = await getTurnstileToken()
+    const { data, error } = await supabase.auth.signInAnonymously({ options: { captchaToken } })
+    if (error) {
+      console.error("[UserContext] Anonymous sign-in failed:", error)
+      return null
+    }
+    return data.user
+  } catch (error) {
+    console.error("[UserContext] Anonymous sign-in failed:", error)
+    return null
+  }
+}
 
 async function fetchProfile(userId: string): Promise<Profile | null> {
   const supabase = createClient()
@@ -98,18 +121,35 @@ export function UserProvider({ children }: { children: ReactNode }) {
     refetchProfile()
   }, [refetchProfile])
 
+  const pendingSignIn = useRef<Promise<User | null> | null>(null)
+  const ensureUser = useCallback(async (): Promise<User | null> => {
+    if (authState.user) return authState.user
+
+    const {
+      data: { session },
+    } = await supabase.auth.getSession()
+    if (session?.user) return session.user
+
+    pendingSignIn.current ??= signInAnonymously(supabase).finally(() => {
+      pendingSignIn.current = null
+    })
+    return pendingSignIn.current
+  }, [authState.user, supabase])
+
   // Memoize context value to prevent unnecessary re-renders
   const contextValue = useMemo<UserContextValue>(
     () => ({
       user: authState.user,
       session: authState.session,
       profile: profile ?? null,
+      isAnonymous: authState.user?.is_anonymous === true,
       isLoading: authState.isLoading,
       isProfileLoading,
       error: profileError?.message ?? null,
       refetchProfile: handleRefetchProfile,
+      ensureUser,
     }),
-    [authState, profile, isProfileLoading, profileError, handleRefetchProfile],
+    [authState, profile, isProfileLoading, profileError, handleRefetchProfile, ensureUser],
   )
 
   return <UserContext.Provider value={contextValue}>{children}</UserContext.Provider>
@@ -127,6 +167,14 @@ export function useUserContext() {
 export function useAuth() {
   const { user, session, isLoading } = useUserContext()
   return useMemo(() => ({ user, session, isLoading }), [user, session, isLoading])
+}
+
+export function useEnsureUser() {
+  return useUserContext().ensureUser
+}
+
+export function useIsAnonymous() {
+  return useUserContext().isAnonymous
 }
 
 export function useProfile() {

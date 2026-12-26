@@ -46,12 +46,11 @@ vi.mock("axios", () => ({
 }))
 
 const mockUser = vi.hoisted(() => ({ id: "user-123", email: "test@test.com" }))
-const mockUseUser = vi.hoisted(() =>
-  vi.fn(() => ({ user: mockUser as { id: string; email: string } | null, profile: null })),
-)
+const mockResolveUser = vi.hoisted(() => vi.fn())
+const mockRecordFavoriteChange = vi.hoisted(() => vi.fn())
 
-vi.mock("@/hooks/useUser", () => ({
-  useUser: mockUseUser,
+vi.mock("@/hooks/useFavoriteAccess", () => ({
+  useFavoriteAccess: () => ({ resolveUser: mockResolveUser, recordFavoriteChange: mockRecordFavoriteChange }),
 }))
 
 vi.mock("sonner", () => ({
@@ -115,7 +114,7 @@ function createWrapper() {
 describe("useStoreProductCard", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mockUseUser.mockReturnValue({ user: mockUser, profile: null })
+    mockResolveUser.mockResolvedValue(mockUser)
   })
 
   afterEach(() => {
@@ -244,8 +243,25 @@ describe("useStoreProductCard", () => {
       })
     })
 
-    it("should show error when user is not logged in", async () => {
-      mockUseUser.mockReturnValue({ user: null, profile: null })
+    it("asks for sign-in when no session can be created", async () => {
+      mockResolveUser.mockResolvedValue(null)
+      const sp = createMockStoreProduct({ is_favorited: false })
+
+      const { result } = renderHook(() => useStoreProductCard(sp), {
+        wrapper: createWrapper(),
+      })
+
+      let outcome: { needsSignIn: boolean } | undefined
+      await act(async () => {
+        outcome = await result.current.toggleFavorite()
+      })
+
+      expect(outcome).toEqual({ needsSignIn: true })
+      expect(mockAxiosPost).not.toHaveBeenCalled()
+    })
+
+    it("records the change on the device after a successful add", async () => {
+      mockAxiosPost.mockResolvedValueOnce({ status: 200, data: {} })
       const sp = createMockStoreProduct({ is_favorited: false })
 
       const { result } = renderHook(() => useStoreProductCard(sp), {
@@ -253,11 +269,12 @@ describe("useStoreProductCard", () => {
       })
 
       await act(async () => {
-        result.current.toggleFavorite()
+        await result.current.toggleFavorite()
       })
 
-      expect(toast.error).toHaveBeenCalledWith("Please log in to manage favorites")
-      expect(mockAxiosPost).not.toHaveBeenCalled()
+      await waitFor(() => {
+        expect(mockRecordFavoriteChange).toHaveBeenCalledWith(mockUser, 1, true)
+      })
     })
   })
 

@@ -299,7 +299,10 @@
       "removed": "Removed from favorites",
       "addFailed": "Failed to add to favorites",
       "removeFailed": "Failed to remove from favorites",
-      "loginToManage": "Please log in to manage favorites",
+      "backupTitle": "Keep your favorites safe",
+      "backupBody": "They are saved on this device. Back them up with Google to keep them if you clear your browser or switch phones.",
+      "backupBodyIos": "They are saved on this device. Safari may clear them if you go a week without opening Lince. Back them up with Google, or add Lince to your home screen.",
+      "backupAction": "Back up",
       "unknownError": "Unknown error"
     },
     "productUpdate": {
@@ -320,6 +323,8 @@
     },
     "login": {
       "loginTo": "Login to",
+      "backupTitle": "Back up your favorites",
+      "backupSubtitle": "Your favorites are saved on this device. Connect Google to keep them if you clear your browser, and to see them on other devices.",
       "subtitle": "Save favorites, get price-drop alerts, and keep your list in sync.",
       "noSpam": "We'll never use your email for spam",
       "noSpamMicrocopy": "No spam, ever. 😊",
@@ -463,11 +468,12 @@
       "findProducts": "Find products"
     },
     "ariaBack": "Go back",
-    "unauth": {
-      "title": "Sign in to view your favorites",
-      "description": "Create an account or sign in to save your favorite products and track their prices over time.",
-      "signIn": "Sign In",
-      "browseProducts": "Browse Products"
+    "guest": {
+      "title": "Save products you buy often",
+      "description": "Tap the heart on any product and it shows up here, with its latest price at every store. No account needed.",
+      "browseProducts": "Browse products",
+      "seeDeals": "See today's deals",
+      "haveAccount": "Already backed up with Google? Sign in"
     }
   },
   "onboarding": {
@@ -724,10 +730,10 @@
       "priceDrops": "Price Drops",
       "favorites": "Favorites"
     },
-    "guestAccount": {
-      "title": "Tell me when the price drops",
-      "body": "Save the groceries you buy regularly and set a price alert.",
-      "cta": "Sign in to set alerts"
+    "guestFavorites": {
+      "title": "Keep an eye on what you buy",
+      "body": "Tap the heart on any product to follow its price at every store. No sign-up needed.",
+      "cta": "Your favorites"
     },
     "diagonalRight": {
       "title": "Track the products you care about",
@@ -1446,7 +1452,6 @@
       "favorite": {
         "add": "Add to favorites",
         "remove": "Remove from favorites",
-        "signInToAdd": "Sign in to add favorites",
         "addedOn": "Added to favorites"
       },
       "browseBrand": "Browse products for brand {brand}",

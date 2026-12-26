@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation"
 
 import { useUser } from "@/hooks/useUser"
 import { createClient } from "@/lib/supabase/client"
+import { clearFavoritesMirror } from "@/lib/favorites/local-mirror"
 import { useBrand } from "@/contexts/BrandContext"
 import { LinceMark } from "@/components/icons/LinceMark"
 
@@ -279,6 +280,7 @@ function UserDropup() {
   const userInitial = user.email ? user.email.charAt(0).toUpperCase() : "U"
 
   const handleSignOut = async () => {
+    clearFavoritesMirror()
     const supabase = createClient()
     await supabase.auth.signOut()
     router.push("/")

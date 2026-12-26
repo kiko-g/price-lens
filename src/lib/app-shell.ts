@@ -21,5 +21,12 @@ export function isEmbeddedAppShell(): boolean {
   return isStandaloneDisplayMode() || isCapacitorNative()
 }
 
+/** iPhone or iPad Safari tab. WebKit may clear site storage after 7 days without a visit, unless installed. */
+export function isIosBrowserTab(): boolean {
+  if (typeof window === "undefined") return false
+  const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  return isIos && !isEmbeddedAppShell()
+}
+
 /** Cookie persisting the desktop sidebar state ("1" = collapsed). Read on the server, written on the client. */
 export const APP_SIDEBAR_COOKIE = "app_sidebar_collapsed"

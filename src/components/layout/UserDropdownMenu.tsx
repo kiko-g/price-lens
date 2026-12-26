@@ -8,6 +8,7 @@ import { useMediaQuery } from "@/hooks/useMediaQuery"
 
 import { useUser } from "@/hooks/useUser"
 import { createClient } from "@/lib/supabase/client"
+import { clearFavoritesMirror } from "@/lib/favorites/local-mirror"
 import { LanguageToggle } from "@/components/layout/LanguageToggle"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -28,7 +29,7 @@ import { useNavigationSheet } from "@/contexts/NavigationSheetContext"
 import { ContrastIcon, HeartIcon, LogIn, LogOut, UserIcon } from "lucide-react"
 
 export function UserDropdownMenu() {
-  const { user, profile, isLoading } = useUser()
+  const { user, profile, isAnonymous, isLoading } = useUser()
   const { resolvedTheme: theme, setTheme } = useTheme()
   const { openSheet } = useNavigationSheet()
 
@@ -39,7 +40,7 @@ export function UserDropdownMenu() {
   if (isLoading)
     return <Skeleton className="h-7 w-24 shrink-0 rounded-full border md:ml-0 lg:h-7 lg:w-7 lg:rounded-lg" />
 
-  if (!user)
+  if (!user || isAnonymous)
     return isMobile ? (
       <Button variant="default" size="sm" className="shrink-0 gap-2 px-3.5" onClick={() => router.push("/login")}>
         <LogIn className="size-4 shrink-0" aria-hidden />
@@ -87,6 +88,7 @@ export function UserDropdownMenu() {
     )
 
   const handleSignOut = async () => {
+    clearFavoritesMirror()
     const supabase = createClient()
     await supabase.auth.signOut()
     router.push("/")

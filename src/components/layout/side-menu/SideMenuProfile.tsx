@@ -10,7 +10,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export function SideMenuProfile({ isActive, onNavigate }: { isActive: boolean; onNavigate: () => void }) {
-  const { user, isLoading } = useUser()
+  const { user, isAnonymous, isLoading } = useUser()
   const tCommon = useTranslations("common")
   const tMenu = useTranslations("layout.navSheet")
 
@@ -23,7 +23,7 @@ export function SideMenuProfile({ isActive, onNavigate }: { isActive: boolean; o
     )
   }
 
-  if (!user) {
+  if (!user || isAnonymous) {
     return (
       <Link
         href="/login"

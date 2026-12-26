@@ -34,7 +34,7 @@ export function AppSidebar({ defaultCollapsed = false }: AppSidebarProps) {
   const pathname = usePathname()
   const [collapsed, setCollapsed] = useState(defaultCollapsed)
   const canAccessAdmin = useCanAccessAdmin()
-  const { user } = useUser()
+  const { user, isAnonymous } = useUser()
   const tNav = useTranslations("nav")
   const tSidebar = useTranslations("layout.sidebar")
 
@@ -82,7 +82,7 @@ export function AppSidebar({ defaultCollapsed = false }: AppSidebarProps) {
 
         <SidebarSection label={tSidebar("account")} collapsed={collapsed}>
           <SidebarItem
-            href={user ? "/profile" : "/login"}
+            href={user && !isAnonymous ? "/profile" : "/login"}
             icon={GlyphProfile}
             label={tNav("profile")}
             isActive={isActive("/profile")}

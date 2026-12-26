@@ -4,6 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { useTranslations } from "next-intl"
 import { deleteAccount, signOut } from "@/app/login/actions"
+import { clearFavoritesMirror } from "@/lib/favorites/local-mirror"
 import { toast } from "sonner"
 
 import { ThemeToggle } from "@/components/layout/ThemeToggle"
@@ -28,6 +29,7 @@ export function SettingsTab() {
   async function handleDeleteAccount() {
     if (!confirm(t("danger.confirm"))) return
     setIsDeleting(true)
+    clearFavoritesMirror()
     try {
       await deleteAccount()
     } catch (error) {
@@ -93,7 +95,10 @@ export function SettingsTab() {
             <p className="text-muted-foreground text-xs">{t("account.signOutHint")}</p>
           </div>
 
-          <Button variant="outline" size="sm" onClick={() => signOut()} className="w-fit">
+          <Button variant="outline" size="sm" onClick={() => {
+              clearFavoritesMirror()
+              void signOut()
+            }} className="w-fit">
             <LogOutIcon className="h-4 w-4" />
             {tCommon("actions.signOut")}
           </Button>

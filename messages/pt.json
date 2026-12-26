@@ -299,7 +299,10 @@
       "removed": "Removido dos favoritos",
       "addFailed": "Falha ao adicionar aos favoritos",
       "removeFailed": "Falha ao remover dos favoritos",
-      "loginToManage": "Inicia sessão para gerir favoritos",
+      "backupTitle": "Guarda os teus favoritos",
+      "backupBody": "Estão guardados neste dispositivo. Faz uma cópia com a Google para não os perderes se limpares o navegador ou mudares de telemóvel.",
+      "backupBodyIos": "Estão guardados neste dispositivo. O Safari pode apagá-los se passares uma semana sem abrir o Lince. Faz uma cópia com a Google ou adiciona o Lince ao ecrã principal.",
+      "backupAction": "Fazer cópia",
       "unknownError": "Erro desconhecido"
     },
     "productUpdate": {
@@ -320,6 +323,8 @@
     },
     "login": {
       "loginTo": "Inicia sessão no",
+      "backupTitle": "Faz uma cópia dos teus favoritos",
+      "backupSubtitle": "Os teus favoritos estão guardados neste dispositivo. Liga a Google para não os perderes se limpares o navegador e para os veres noutros dispositivos.",
       "subtitle": "Guarda favoritos, recebe alertas de descida de preço e mantém a tua lista sincronizada.",
       "noSpam": "Nunca usaremos o teu email para spam",
       "noSpamMicrocopy": "Sem spam, prometido. 😊",
@@ -463,11 +468,12 @@
       "findProducts": "Encontrar produtos"
     },
     "ariaBack": "Voltar",
-    "unauth": {
-      "title": "Inicia sessão para ver os teus favoritos",
-      "description": "Cria uma conta ou inicia sessão para guardar os teus produtos favoritos e acompanhar os preços ao longo do tempo.",
-      "signIn": "Entrar",
-      "browseProducts": "Explorar produtos"
+    "guest": {
+      "title": "Guarda os produtos que compras sempre",
+      "description": "Toca no coração de qualquer produto e ele aparece aqui, com o preço mais recente em cada loja. Não precisas de conta.",
+      "browseProducts": "Explorar produtos",
+      "seeDeals": "Ver promoções de hoje",
+      "haveAccount": "Já tens cópia na Google? Inicia sessão"
     }
   },
   "onboarding": {
@@ -724,10 +730,10 @@
       "priceDrops": "Descidas",
       "favorites": "Favoritos"
     },
-    "guestAccount": {
-      "title": "Avisa-me quando o preço baixar",
-      "body": "Guarda os produtos que costumas comprar e ativa um alerta de preço.",
-      "cta": "Entrar para criar alertas"
+    "guestFavorites": {
+      "title": "Acompanha o que costumas comprar",
+      "body": "Toca no coração de qualquer produto para seguir o preço em todas as lojas. Sem registo.",
+      "cta": "Os teus favoritos"
     },
     "diagonalRight": {
       "title": "Acompanha os produtos que te interessam",
@@ -1446,7 +1452,6 @@
       "favorite": {
         "add": "Adicionar aos favoritos",
         "remove": "Remover dos favoritos",
-        "signInToAdd": "Inicia sessão para adicionar favoritos",
         "addedOn": "Adicionado aos favoritos"
       },
       "browseBrand": "Ver produtos da marca {brand}",

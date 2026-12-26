@@ -3,7 +3,7 @@
 import { useCallback } from "react"
 import { toast } from "sonner"
 import { useTranslations } from "next-intl"
-import { useUser } from "@/hooks/useUser"
+import { useFavoriteAccess } from "@/hooks/useFavoriteAccess"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import axios from "axios"
 
@@ -35,8 +35,15 @@ async function removeFavorite({ storeProductId }: MutationVariables) {
   return response.data
 }
 
+type ToggleResult = {
+  success: boolean
+  newState: boolean
+  /** No session and anonymous sign-in unavailable: the caller should offer Google sign-in. */
+  needsSignIn: boolean
+}
+
 export function useFavoriteToggle() {
-  const { user } = useUser()
+  const { resolveUser, recordFavoriteChange } = useFavoriteAccess()
   const queryClient = useQueryClient()
   const t = useTranslations("toasts.favorites")
 
@@ -77,10 +84,10 @@ export function useFavoriteToggle() {
   })
 
   const toggleFavorite = useCallback(
-    async (storeProductId: number, currentState: boolean, productName?: string) => {
+    async (storeProductId: number, currentState: boolean, productName?: string): Promise<ToggleResult> => {
+      const user = await resolveUser()
       if (!user) {
-        toast.error(t("loginToManage"))
-        return { success: false, newState: currentState }
+        return { success: false, newState: currentState, needsSignIn: true }
       }
 
       try {
@@ -89,13 +96,14 @@ export function useFavoriteToggle() {
         } else {
           await addMutation.mutateAsync({ storeProductId, productName })
         }
-        return { success: true, newState: !currentState }
+        recordFavoriteChange(user, storeProductId, !currentState)
+        return { success: true, newState: !currentState, needsSignIn: false }
       } catch (err) {
         console.error("[useFavoriteToggle] toggle failed:", err)
-        return { success: false, newState: currentState }
+        return { success: false, newState: currentState, needsSignIn: false }
       }
     },
-    [user, addMutation, removeMutation, t],
+    [resolveUser, recordFavoriteChange, addMutation, removeMutation],
   )
 
   const isLoading = useCallback(
