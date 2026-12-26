@@ -9,9 +9,44 @@ import {
 import { createAdminClient } from "@/lib/supabase/server"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { now } from "@/lib/utils"
-import type { DiscoveryRun } from "@/lib/discovery/types"
+import type { DiscoveryResult, DiscoveryRun } from "@/lib/discovery/types"
 
 export const maxDuration = 300 // 5 minutes for sitemap fetching
+
+/** Hard ceiling on new listings inserted per store per run; `max` can only lower it. */
+const DISCOVERY_MAX_NEW_PER_RUN = 2_000
+
+function parseMaxUrls(value: unknown): number {
+  const parsed = typeof value === "number" ? value : parseInt(String(value ?? ""), 10)
+  if (!Number.isFinite(parsed) || parsed <= 0) return DISCOVERY_MAX_NEW_PER_RUN
+  return Math.min(parsed, DISCOVERY_MAX_NEW_PER_RUN)
+}
+
+function runStatus(result: DiscoveryResult): DiscoveryRun["status"] {
+  return result.errors.length > 0 && result.urlsNew === 0 && result.urlsMoved === 0 ? "failed" : "completed"
+}
+
+async function recordRun(result: DiscoveryResult, startedAt: string, dryRun: boolean) {
+  const run: DiscoveryRun = {
+    origin_id: result.originId,
+    discovery_source: result.source,
+    status: runStatus(result),
+    started_at: startedAt,
+    completed_at: now(),
+    urls_found: result.urlsFound,
+    urls_new: result.urlsNew,
+    urls_existing: result.urlsExisting,
+    urls_invalid: result.urlsInvalid,
+    errors: result.errors,
+    metadata: { dryRun, urlsMoved: result.urlsMoved, sampleMovedUrls: result.sampleMovedUrls },
+  }
+  try {
+    const { error } = await saveDiscoveryRun(run)
+    if (error) console.error(`[discovery] Failed to save run for origin ${result.originId}:`, error)
+  } catch (err) {
+    console.error(`[discovery] Failed to save run for origin ${result.originId}:`, err)
+  }
+}
 
 /**
  * GET /api/admin/discovery
@@ -21,6 +56,7 @@ export const maxDuration = 300 // 5 minutes for sitemap fetching
  * - ?action=run&origin=1 - Run discovery for a specific store
  * - ?action=run&origin=all - Run discovery for all stores
  * - ?action=run&origin=1&dry=true - Dry run (don't insert)
+ * - ?action=run&origin=1&max=150 - Insert at most 150 new listings (weekly cron)
  */
 export async function GET(req: NextRequest) {
   try {
@@ -29,7 +65,7 @@ export async function GET(req: NextRequest) {
     const originParam = searchParams.get("origin")
     const dryRun = searchParams.get("dry") === "true"
     const verbose = searchParams.get("verbose") === "true"
-    const maxUrls = searchParams.get("max") ? parseInt(searchParams.get("max")!, 10) : undefined
+    const maxUrls = parseMaxUrls(searchParams.get("max"))
 
     if (action === "status") {
       const configs = getAllStoreConfigs()
@@ -72,20 +108,7 @@ export async function GET(req: NextRequest) {
         const results = await runAllDiscovery(options)
 
         for (const result of results) {
-          const run: DiscoveryRun = {
-            origin_id: result.originId,
-            discovery_source: result.source,
-            status: result.errors.length > 0 && result.urlsNew === 0 ? "failed" : "completed",
-            started_at: startedAt,
-            completed_at: now(),
-            urls_found: result.urlsFound,
-            urls_new: result.urlsNew,
-            urls_existing: result.urlsExisting,
-            urls_invalid: result.urlsInvalid,
-            errors: result.errors,
-            metadata: { dryRun },
-          }
-          await saveDiscoveryRun(run).catch(() => {})
+          await recordRun(result, startedAt, dryRun)
         }
 
         const totalNew = results.reduce((sum, r) => sum + r.urlsNew, 0)
@@ -110,28 +133,18 @@ export async function GET(req: NextRequest) {
       const startedAt = now()
       const result = await runDiscovery(originId, options)
 
-      const run: DiscoveryRun = {
-        origin_id: result.originId,
-        discovery_source: result.source,
-        status: result.errors.length > 0 && result.urlsNew === 0 ? "failed" : "completed",
-        started_at: startedAt,
-        completed_at: now(),
-        urls_found: result.urlsFound,
-        urls_new: result.urlsNew,
-        urls_existing: result.urlsExisting,
-        urls_invalid: result.urlsInvalid,
-        errors: result.errors,
-        metadata: { dryRun },
-      }
-      await saveDiscoveryRun(run).catch(() => {})
+      await recordRun(result, startedAt, dryRun)
 
-      return NextResponse.json({
-        message: dryRun
-          ? `Dry run complete for ${result.originName}. Would discover ${result.urlsNew} new products.`
-          : `Discovery complete for ${result.originName}. Found ${result.urlsNew} new products.`,
-        dryRun,
-        result,
-      })
+      return NextResponse.json(
+        {
+          message: dryRun
+            ? `Dry run complete for ${result.originName}. Would discover ${result.urlsNew} new products.`
+            : `Discovery complete for ${result.originName}. Found ${result.urlsNew} new products, moved ${result.urlsMoved} URLs.`,
+          dryRun,
+          result,
+        },
+        { status: runStatus(result) === "failed" ? 500 : 200 },
+      )
     }
 
     return NextResponse.json({ error: "Invalid action. Use ?action=status or ?action=run" }, { status: 400 })
@@ -153,7 +166,8 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json()
-    const { origin, dryRun = false, maxUrls, verbose = false } = body
+    const { origin, dryRun = false, verbose = false } = body
+    const maxUrls = parseMaxUrls(body.maxUrls)
 
     if (!origin) {
       return NextResponse.json({ error: "Missing origin in body" }, { status: 400 })
@@ -166,20 +180,7 @@ export async function POST(req: NextRequest) {
       const results = await runAllDiscovery(options)
 
       for (const result of results) {
-        const run: DiscoveryRun = {
-          origin_id: result.originId,
-          discovery_source: result.source,
-          status: result.errors.length > 0 && result.urlsNew === 0 ? "failed" : "completed",
-          started_at: startedAt,
-          completed_at: now(),
-          urls_found: result.urlsFound,
-          urls_new: result.urlsNew,
-          urls_existing: result.urlsExisting,
-          urls_invalid: result.urlsInvalid,
-          errors: result.errors,
-          metadata: { dryRun },
-        }
-        await saveDiscoveryRun(run).catch(() => {})
+        await recordRun(result, startedAt, dryRun)
       }
 
       return NextResponse.json({ results, dryRun })
@@ -193,22 +194,9 @@ export async function POST(req: NextRequest) {
     const startedAt = now()
     const result = await runDiscovery(originId, options)
 
-    const run: DiscoveryRun = {
-      origin_id: result.originId,
-      discovery_source: result.source,
-      status: result.errors.length > 0 && result.urlsNew === 0 ? "failed" : "completed",
-      started_at: startedAt,
-      completed_at: now(),
-      urls_found: result.urlsFound,
-      urls_new: result.urlsNew,
-      urls_existing: result.urlsExisting,
-      urls_invalid: result.urlsInvalid,
-      errors: result.errors,
-      metadata: { dryRun },
-    }
-    await saveDiscoveryRun(run).catch(() => {})
+    await recordRun(result, startedAt, dryRun)
 
-    return NextResponse.json({ result, dryRun })
+    return NextResponse.json({ result, dryRun }, { status: runStatus(result) === "failed" ? 500 : 200 })
   } catch (error) {
     console.error("Discovery API error:", error)
     return NextResponse.json(

@@ -4,9 +4,10 @@ import { CRON_FREQUENCY_MINUTES } from "@/lib/qstash/client"
 export const DAILY_SCRAPE_BUDGET = 1_920
 
 export const LANE_SHARES = {
-  // Maintenance: reserve the single worker batch for existing listings.
-  sla: 1,
-  healing: 0,
+  sla: 0.9,
+  // Rechecks unavailable, failed and phantom listings so delisted products can come back.
+  healing: 0.1,
+  // Discovery skeletons are scraped by triage (daily cron), not by the scheduler.
   longTail: 0,
 } as const
 

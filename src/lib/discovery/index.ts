@@ -1,5 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/server"
-import { fetchAll } from "@/lib/supabase/fetch-all"
+import { applyUrlMoves, fetchKnownSkus, fetchVetoedSkus, planUrlMoves } from "@/lib/discovery/known-skus"
 import type { DiscoveryResult, DiscoveryOptions, StoreDiscoveryConfig, DiscoveryRun } from "./types"
 import { fetchProductUrlsFromSitemaps } from "./sitemap"
 import { runCategoryCrawlDiscovery } from "./category-crawl"
@@ -10,71 +10,6 @@ export type { DiscoveryResult, DiscoveryOptions, StoreDiscoveryConfig }
 export { getStoreConfig, getCategoryCrawlConfig, getAllStoreConfigs }
 
 const BATCH_SIZE = 500
-
-/**
- * Fetches all existing SKUs for a store from the database
- */
-async function fetchAllExistingSkus(
-  originId: number,
-  skuExtractor: (url: string) => string | null,
-  verbose?: boolean,
-): Promise<Set<string>> {
-  const supabase = createAdminClient()
-
-  const { data, error } = await fetchAll(() =>
-    supabase
-      .from("store_products")
-      .select("url")
-      .eq("origin_id", originId)
-      .not("url", "is", null)
-      .order("id", { ascending: true }),
-  )
-
-  if (error) {
-    console.error(`[Discovery] Error fetching existing products:`, error.message)
-    return new Set<string>()
-  }
-
-  const existingSkus = new Set<string>()
-  for (const p of data) {
-    if (p.url) {
-      const sku = skuExtractor(p.url as string)
-      if (sku) {
-        existingSkus.add(sku)
-      }
-    }
-  }
-
-  if (verbose) {
-    console.log(`[Discovery] Loaded ${existingSkus.size} existing SKUs (complete)`)
-  }
-
-  return existingSkus
-}
-
-/**
- * Fetches all vetoed SKUs for a store so discovery can skip them
- */
-async function fetchVetoedSkus(originId: number, verbose?: boolean): Promise<Set<string>> {
-  const supabase = createAdminClient()
-
-  const { data, error } = await fetchAll(() =>
-    supabase.from("vetoed_store_skus").select("sku").eq("origin_id", originId).order("sku", { ascending: true }),
-  )
-
-  if (error) {
-    if (verbose) {
-      console.log(`[Discovery] vetoed_store_skus table not available yet, skipping veto check`)
-    }
-    return new Set<string>()
-  }
-
-  const skus = new Set(data.map((r) => r.sku as string))
-  if (verbose) {
-    console.log(`[Discovery] Loaded ${skus.size} vetoed SKUs`)
-  }
-  return skus
-}
 
 /**
  * Runs discovery for a specific store. Dispatches to sitemap or category crawl
@@ -108,9 +43,11 @@ export async function runSitemapDiscovery(originId: number, options: DiscoveryOp
       urlsExisting: 0,
       urlsInvalid: 0,
       urlsVetoed: 0,
+      urlsMoved: 0,
       errors: [`No discovery config for origin ${originId}`],
       durationMs: Date.now() - startTime,
       sampleNewUrls: [],
+      sampleMovedUrls: [],
     }
   }
 
@@ -121,6 +58,7 @@ export async function runSitemapDiscovery(originId: number, options: DiscoveryOp
   let urlsInvalid = 0
   let urlsVetoed = 0
   const newUrls: string[] = []
+  let movedUrls: { from: string; to: string }[] = []
 
   try {
     if (options.verbose) {
@@ -128,13 +66,13 @@ export async function runSitemapDiscovery(originId: number, options: DiscoveryOp
       console.log(`[Discovery] Loading existing products and vetoed SKUs...`)
     }
 
-    const [existingSkus, vetoedSkus] = await Promise.all([
-      fetchAllExistingSkus(config.originId, config.skuExtractor, options.verbose),
-      fetchVetoedSkus(config.originId, options.verbose),
+    const [knownSkus, vetoedSkus] = await Promise.all([
+      fetchKnownSkus(config),
+      fetchVetoedSkus(config.originId, "[Discovery]"),
     ])
 
     if (options.verbose) {
-      console.log(`[Discovery] Found ${existingSkus.size} existing + ${vetoedSkus.size} vetoed SKUs`)
+      console.log(`[Discovery] Found ${knownSkus.size} existing + ${vetoedSkus.size} vetoed SKUs`)
       console.log(`[Discovery] Fetching sitemap URLs...`)
     }
 
@@ -182,7 +120,7 @@ export async function runSitemapDiscovery(originId: number, options: DiscoveryOp
     for (const { url, sku } of validUrls) {
       if (vetoedSkus.has(sku)) {
         urlsVetoed++
-      } else if (existingSkus.has(sku)) {
+      } else if (knownSkus.has(sku)) {
         urlsExisting++
       } else if (seenSkus.has(sku)) {
         urlsExisting++
@@ -199,6 +137,14 @@ export async function runSitemapDiscovery(originId: number, options: DiscoveryOp
     const productsToInsert = options.maxUrls ? newProducts.slice(0, options.maxUrls) : newProducts
 
     const supabase = createAdminClient()
+
+    const moves = planUrlMoves(
+      validUrls.filter(({ sku }) => !vetoedSkus.has(sku)),
+      knownSkus,
+    )
+    const moveResult = await applyUrlMoves(supabase, moves, { dryRun: options.dryRun, logPrefix: "[Discovery]" })
+    movedUrls = moveResult.moved.map(({ from, to }) => ({ from, to }))
+    errors.push(...moveResult.errors)
 
     for (let i = 0; i < productsToInsert.length; i += BATCH_SIZE) {
       const batch = productsToInsert.slice(i, i + BATCH_SIZE)
@@ -234,7 +180,7 @@ export async function runSitemapDiscovery(originId: number, options: DiscoveryOp
 
     if (options.verbose) {
       console.log(
-        `[Discovery] Complete: ${urlsNew} new, ${urlsExisting} existing, ${urlsVetoed} vetoed, ${urlsInvalid} invalid`,
+        `[Discovery] Complete: ${urlsNew} new, ${movedUrls.length} moved, ${urlsExisting} existing, ${urlsVetoed} vetoed, ${urlsInvalid} invalid`,
       )
     }
   } catch (error) {
@@ -251,9 +197,11 @@ export async function runSitemapDiscovery(originId: number, options: DiscoveryOp
     urlsExisting,
     urlsInvalid,
     urlsVetoed,
+    urlsMoved: movedUrls.length,
     errors,
     durationMs: Date.now() - startTime,
     sampleNewUrls: newUrls.slice(0, 20),
+    sampleMovedUrls: movedUrls.slice(0, 20),
   }
 }
 
