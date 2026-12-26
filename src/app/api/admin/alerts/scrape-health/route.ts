@@ -84,7 +84,7 @@ async function readNotificationState(supabase: SupabaseClient<Database>): Promis
 async function writeNotificationState(supabase: SupabaseClient<Database>, state: HealthNotificationState) {
   const { error } = await supabase
     .from("app_settings")
-    .upsert({ key: STATE_KEY, value: state as unknown as Json, updated_at: state.notifiedAt })
+    .upsert({ key: STATE_KEY, value: state as unknown as NonNullable<Json>, updated_at: state.notifiedAt })
   if (error) {
     console.error("[ScrapeHealth] Failed to save notification state:", error)
   }

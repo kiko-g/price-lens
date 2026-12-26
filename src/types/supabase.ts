@@ -1,51 +1,91 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
-  graphql_public: {
-    Tables: {
-      [_ in never]: never
-    }
-    Views: {
-      [_ in never]: never
-    }
-    Functions: {
-      graphql: {
-        Args: {
-          extensions?: Json
-          operationName?: string
-          query?: string
-          variables?: Json
-        }
-        Returns: Json
-      }
-    }
-    Enums: {
-      [_ in never]: never
-    }
-    CompositeTypes: {
-      [_ in never]: never
-    }
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "12.2.3"
   }
   public: {
     Tables: {
+      alert_events: {
+        Row: {
+          channel: string
+          id: number
+          new_price: number
+          old_price: number
+          price_change_pct: number
+          sent_at: string
+          store_product_id: number
+          subscription_id: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel?: string
+          id?: never
+          new_price: number
+          old_price: number
+          price_change_pct: number
+          sent_at?: string
+          store_product_id: number
+          subscription_id: number
+          user_id: string
+        }
+        Update: {
+          channel?: string
+          id?: never
+          new_price?: number
+          old_price?: number
+          price_change_pct?: number
+          sent_at?: string
+          store_product_id?: number
+          subscription_id?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "alert_events_store_product_id_fkey"
+            columns: ["store_product_id"]
+            isOneToOne: false
+            referencedRelation: "store_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "alert_events_store_product_id_fkey"
+            columns: ["store_product_id"]
+            isOneToOne: false
+            referencedRelation: "store_products_with_canonical"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "alert_events_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "price_alert_subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       analytics_snapshots: {
         Row: {
           computed_at: string
-          data: Json
+          data: NonNullable<Json>
           duration_ms: number | null
           id: number
           triggered_by: string
         }
+        ComputedFields: never
         Insert: {
           computed_at?: string
-          data: Json
+          data: NonNullable<Json>
           duration_ms?: number | null
           id?: never
           triggered_by?: string
         }
         Update: {
           computed_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           duration_ms?: number | null
           id?: never
           triggered_by?: string
@@ -57,43 +97,20 @@ export type Database = {
           key: string
           updated_at: string
           updated_by: string | null
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string
           updated_by?: string | null
-          value: Json
+          value?: NonNullable<Json>
         }
         Update: {
           key?: string
           updated_at?: string
           updated_by?: string | null
-          value?: Json
-        }
-        Relationships: []
-      }
-      data_health_snapshots: {
-        Row: {
-          computed_at: string
-          data: Json
-          duration_ms: number | null
-          id: number
-          triggered_by: string
-        }
-        Insert: {
-          computed_at?: string
-          data: Json
-          duration_ms?: number | null
-          id?: never
-          triggered_by?: string
-        }
-        Update: {
-          computed_at?: string
-          data?: Json
-          duration_ms?: number | null
-          id?: never
-          triggered_by?: string
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -108,6 +125,7 @@ export type Database = {
           tracked: boolean
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           default_priority?: number
@@ -151,6 +169,7 @@ export type Database = {
           volume_unit: string | null
           volume_value: number | null
         }
+        ComputedFields: never
         Insert: {
           barcode_count?: number
           brand?: string | null
@@ -188,6 +207,7 @@ export type Database = {
           store_category_3: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           canonical_category_id: number
           created_at?: string | null
@@ -225,6 +245,31 @@ export type Database = {
           },
         ]
       }
+      data_health_snapshots: {
+        Row: {
+          computed_at: string
+          data: NonNullable<Json>
+          duration_ms: number | null
+          id: number
+          triggered_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          computed_at?: string
+          data: NonNullable<Json>
+          duration_ms?: number | null
+          id?: never
+          triggered_by?: string
+        }
+        Update: {
+          computed_at?: string
+          data?: NonNullable<Json>
+          duration_ms?: number | null
+          id?: never
+          triggered_by?: string
+        }
+        Relationships: []
+      }
       discovery_runs: {
         Row: {
           completed_at: string | null
@@ -241,6 +286,7 @@ export type Database = {
           urls_invalid: number
           urls_new: number
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           created_at?: string
@@ -281,6 +327,55 @@ export type Database = {
           },
         ]
       }
+      price_alert_subscriptions: {
+        Row: {
+          created_at: string
+          id: number
+          is_active: boolean
+          store_product_id: number
+          threshold_type: string
+          threshold_value: number | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: never
+          is_active?: boolean
+          store_product_id: number
+          threshold_type?: string
+          threshold_value?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          is_active?: boolean
+          store_product_id?: number
+          threshold_type?: string
+          threshold_value?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "price_alert_subscriptions_store_product_id_fkey"
+            columns: ["store_product_id"]
+            isOneToOne: false
+            referencedRelation: "store_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "price_alert_subscriptions_store_product_id_fkey"
+            columns: ["store_product_id"]
+            isOneToOne: false
+            referencedRelation: "store_products_with_canonical"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       prices: {
         Row: {
           created_at: string
@@ -295,6 +390,7 @@ export type Database = {
           valid_from: string
           valid_to: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           deposit_amount?: number | null
@@ -338,22 +434,97 @@ export type Database = {
           },
         ]
       }
+      product_view_counts: {
+        Row: {
+          store_product_id: number
+          view_count: number
+          view_date: string
+        }
+        ComputedFields: never
+        Insert: {
+          store_product_id: number
+          view_count?: number
+          view_date: string
+        }
+        Update: {
+          store_product_id?: number
+          view_count?: number
+          view_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_view_counts_store_product_id_fkey"
+            columns: ["store_product_id"]
+            isOneToOne: false
+            referencedRelation: "store_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_view_counts_store_product_id_fkey"
+            columns: ["store_product_id"]
+            isOneToOne: false
+            referencedRelation: "store_products_with_canonical"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_views: {
+        Row: {
+          id: number
+          store_product_id: number
+          user_id: string | null
+          view_date: string
+          viewed_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: never
+          store_product_id: number
+          user_id?: string | null
+          view_date?: string
+          viewed_at?: string
+        }
+        Update: {
+          id?: never
+          store_product_id?: number
+          user_id?: string | null
+          view_date?: string
+          viewed_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_views_store_product_id_fkey"
+            columns: ["store_product_id"]
+            isOneToOne: false
+            referencedRelation: "store_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_views_store_product_id_fkey"
+            columns: ["store_product_id"]
+            isOneToOne: false
+            referencedRelation: "store_products_with_canonical"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
           full_name: string | null
           id: string
-          locale: string | null
           plan: Database["public"]["Enums"]["plan_tier"]
+          preferred_origin_ids: number[]
           role: Database["public"]["Enums"]["user_role"]
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           full_name?: string | null
           id: string
-          locale?: string | null
           plan?: Database["public"]["Enums"]["plan_tier"]
+          preferred_origin_ids?: number[]
           role?: Database["public"]["Enums"]["user_role"]
           updated_at?: string | null
         }
@@ -361,10 +532,59 @@ export type Database = {
           avatar_url?: string | null
           full_name?: string | null
           id?: string
-          locale?: string | null
           plan?: Database["public"]["Enums"]["plan_tier"]
+          preferred_origin_ids?: number[]
           role?: Database["public"]["Enums"]["user_role"]
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      scheduler_runs: {
+        Row: {
+          batches_sent: number
+          by_lane: Json | null
+          by_priority: Json | null
+          dry_run: boolean
+          duration_ms: number | null
+          error: string | null
+          finished_at: string | null
+          id: number
+          lane_fill: NonNullable<Json>
+          lane_quotas: NonNullable<Json>
+          qstash_error: string | null
+          scheduled_total: number
+          started_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          batches_sent?: number
+          by_lane?: Json | null
+          by_priority?: Json | null
+          dry_run?: boolean
+          duration_ms?: number | null
+          error?: string | null
+          finished_at?: string | null
+          id?: number
+          lane_fill: NonNullable<Json>
+          lane_quotas: NonNullable<Json>
+          qstash_error?: string | null
+          scheduled_total?: number
+          started_at?: string
+        }
+        Update: {
+          batches_sent?: number
+          by_lane?: Json | null
+          by_priority?: Json | null
+          dry_run?: boolean
+          duration_ms?: number | null
+          error?: string | null
+          finished_at?: string | null
+          id?: number
+          lane_fill?: NonNullable<Json>
+          lane_quotas?: NonNullable<Json>
+          qstash_error?: string | null
+          scheduled_total?: number
+          started_at?: string
         }
         Relationships: []
       }
@@ -382,6 +602,7 @@ export type Database = {
           success: number
           total: number
         }
+        ComputedFields: never
         Insert: {
           avg_duration_ms?: number | null
           batch_id: string
@@ -421,6 +642,7 @@ export type Database = {
           success: number
           total: number
         }
+        ComputedFields: never
         Insert: {
           avg_duration_ms?: number | null
           batch_count?: number
@@ -443,51 +665,78 @@ export type Database = {
         }
         Relationships: []
       }
-      scheduler_runs: {
+      shopping_list_items: {
         Row: {
-          batches_sent: number
-          by_lane: Json | null
-          by_priority: Json | null
-          dry_run: boolean
-          duration_ms: number | null
-          error: string | null
-          finished_at: string | null
+          checked: boolean
+          created_at: string
           id: number
-          lane_fill: Json
-          lane_quotas: Json
-          qstash_error: string | null
-          scheduled_total: number
-          started_at: string
+          list_id: number
+          quantity: number
+          store_product_id: number
         }
+        ComputedFields: never
         Insert: {
-          batches_sent?: number
-          by_lane?: Json | null
-          by_priority?: Json | null
-          dry_run?: boolean
-          duration_ms?: number | null
-          error?: string | null
-          finished_at?: string | null
-          id?: number
-          lane_fill: Json
-          lane_quotas: Json
-          qstash_error?: string | null
-          scheduled_total?: number
-          started_at?: string
+          checked?: boolean
+          created_at?: string
+          id?: never
+          list_id: number
+          quantity?: number
+          store_product_id: number
         }
         Update: {
-          batches_sent?: number
-          by_lane?: Json | null
-          by_priority?: Json | null
-          dry_run?: boolean
-          duration_ms?: number | null
-          error?: string | null
-          finished_at?: string | null
-          id?: number
-          lane_fill?: Json
-          lane_quotas?: Json
-          qstash_error?: string | null
-          scheduled_total?: number
-          started_at?: string
+          checked?: boolean
+          created_at?: string
+          id?: never
+          list_id?: number
+          quantity?: number
+          store_product_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shopping_list_items_list_id_fkey"
+            columns: ["list_id"]
+            isOneToOne: false
+            referencedRelation: "shopping_lists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shopping_list_items_store_product_id_fkey"
+            columns: ["store_product_id"]
+            isOneToOne: false
+            referencedRelation: "store_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shopping_list_items_store_product_id_fkey"
+            columns: ["store_product_id"]
+            isOneToOne: false
+            referencedRelation: "store_products_with_canonical"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shopping_lists: {
+        Row: {
+          created_at: string
+          id: number
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: never
+          name?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          name?: string
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -528,6 +777,7 @@ export type Database = {
           updated_at: string | null
           url: string | null
         }
+        ComputedFields: never
         Insert: {
           available?: boolean
           barcode?: string | null
@@ -629,6 +879,7 @@ export type Database = {
           id: number
           name: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: never
           name?: string | null
@@ -651,6 +902,7 @@ export type Database = {
           source: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           canonical_product_id?: number | null
           created_at?: string
@@ -683,6 +935,56 @@ export type Database = {
           },
         ]
       }
+      user_achievements: {
+        Row: {
+          achievement_key: string
+          id: number
+          unlocked_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          achievement_key: string
+          id?: never
+          unlocked_at?: string
+          user_id: string
+        }
+        Update: {
+          achievement_key?: string
+          id?: never
+          unlocked_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_activity_log: {
+        Row: {
+          activity_date: string
+          activity_type: string
+          created_at: string
+          id: number
+          metadata: Json | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_date?: string
+          activity_type: string
+          created_at?: string
+          id?: never
+          metadata?: Json | null
+          user_id: string
+        }
+        Update: {
+          activity_date?: string
+          activity_type?: string
+          created_at?: string
+          id?: never
+          metadata?: Json | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_favorites: {
         Row: {
           created_at: string | null
@@ -690,6 +992,7 @@ export type Database = {
           store_product_id: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: number
@@ -726,6 +1029,7 @@ export type Database = {
           store_category: string | null
           vetoed_at: string
         }
+        ComputedFields: never
         Insert: {
           origin_id: number
           sku: string
@@ -793,17 +1097,18 @@ export type Database = {
           updated_at: string | null
           url: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "canonical_categories_parent_id_fkey"
-            columns: ["canonical_parent_id"]
+            columns: ["canonical_parent_id_2"]
             isOneToOne: false
             referencedRelation: "canonical_categories"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "canonical_categories_parent_id_fkey"
-            columns: ["canonical_parent_id_2"]
+            columns: ["canonical_parent_id"]
             isOneToOne: false
             referencedRelation: "canonical_categories"
             referencedColumns: ["id"]
@@ -852,18 +1157,6 @@ export type Database = {
         Args: { p_triggered_by?: string }
         Returns: Json
       }
-      rollup_scrape_runs_retention: {
-        Args: { p_keep_days?: number; p_max_days?: number }
-        Returns: Json
-      }
-      suggest_product_successors: {
-        Args: { p_limit?: number }
-        Returns: Json
-      }
-      refresh_store_product_price_stats_batch: {
-        Args: { p_batch_size?: number }
-        Returns: Json
-      }
       count_canonical_products: {
         Args: {
           min_barcodes?: number
@@ -876,7 +1169,10 @@ export type Database = {
         Args: { search_term?: string }
         Returns: number
       }
-      count_orphaned_canonicals: { Args: never; Returns: number }
+      count_orphaned_canonicals: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       count_phantom_scraped_products: {
         Args: { active_priorities: number[] }
         Returns: number
@@ -892,15 +1188,28 @@ export type Database = {
         Args: { target_id: number }
         Returns: undefined
       }
-      denormalize_canonical_ids: { Args: never; Returns: number }
+      delete_stale_anonymous_users: {
+        Args: { p_inactive_days?: number; p_limit?: number }
+        Returns: number
+      }
+      denormalize_canonical_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       denormalize_canonical_ids_batch: {
         Args: { batch_size?: number }
         Returns: number
       }
-      get_activity_window_stats: { Args: never; Returns: Json }
-      get_admin_overview_stats: { Args: never; Returns: Json }
+      get_activity_window_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_admin_overview_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_category_mapping_stats: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           coverage_percentage: number
           mapped_products: number
@@ -913,7 +1222,7 @@ export type Database = {
         }[]
       }
       get_distinct_categories: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           category: string
           category_2: string
@@ -921,7 +1230,7 @@ export type Database = {
         }[]
       }
       get_distinct_store_category_tuples: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           origin_id: number
           product_count: number
@@ -968,7 +1277,7 @@ export type Database = {
         }[]
       }
       get_unsynced_high_priority_products: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           available: boolean
           barcode: string | null
@@ -978,6 +1287,7 @@ export type Database = {
           category_2: string | null
           category_3: string | null
           created_at: string | null
+          deposit_amount: number | null
           discount: number | null
           id: number
           image: string | null
@@ -989,8 +1299,12 @@ export type Database = {
           pack: string | null
           price: number | null
           price_change_pct: number | null
+          price_drop_smart_score: number | null
           price_per_major_unit: number | null
           price_recommended: number | null
+          price_stats_cv_ln_90d: number | null
+          price_stats_obs_90d: number | null
+          price_stats_updated_at: string | null
           priority: number | null
           priority_source: Database["public"]["Enums"]["priority_source_type"] | null
           priority_updated_at: string | null
@@ -1008,23 +1322,7 @@ export type Database = {
         }
       }
       immutable_unaccent: { Args: { "": string }; Returns: string }
-      list_canonical_pvr_split_suspect_groups: {
-        Args: {
-          p_limit?: number
-          p_max_exclusive?: number
-          p_min_name_similarity?: number
-          p_min_size?: number
-          p_source?: string
-        }
-        Returns: {
-          brand_key: string
-          canonical_ids: number[]
-          canonical_names: string[]
-          group_size: number
-          name_similarity: number | null
-          pvr_value: number
-        }[]
-      }
+      is_reviewer: { Args: Record<PropertyKey, never>; Returns: boolean }
       list_canonical_products: {
         Args: {
           min_barcodes?: number
@@ -1042,9 +1340,30 @@ export type Database = {
           stores: number
         }[]
       }
+      list_canonical_pvr_split_suspect_groups: {
+        Args: {
+          p_limit?: number
+          p_max_exclusive?: number
+          p_min_name_similarity?: number
+          p_min_size?: number
+          p_source?: string
+        }
+        Returns: {
+          brand_key: string
+          canonical_ids: number[]
+          canonical_names: string[]
+          group_size: number
+          name_similarity: number
+          pvr_value: number
+        }[]
+      }
       refresh_canonical_counts_batch: {
         Args: { batch_size?: number }
         Returns: number
+      }
+      refresh_store_product_price_stats_batch: {
+        Args: { p_batch_size?: number }
+        Returns: Json
       }
       resolve_category_governance: {
         Args: {
@@ -1059,6 +1378,10 @@ export type Database = {
           default_priority: number
           tracked: boolean
         }[]
+      }
+      rollup_scrape_runs_retention: {
+        Args: { p_keep_days?: number; p_max_days?: number }
+        Returns: Json
       }
       search_canonical_products: {
         Args: { result_limit?: number; search_term: string }
@@ -1080,6 +1403,7 @@ export type Database = {
           category_2: string | null
           category_3: string | null
           created_at: string | null
+          deposit_amount: number | null
           discount: number | null
           id: number
           image: string | null
@@ -1091,8 +1415,12 @@ export type Database = {
           pack: string | null
           price: number | null
           price_change_pct: number | null
+          price_drop_smart_score: number | null
           price_per_major_unit: number | null
           price_recommended: number | null
+          price_stats_cv_ln_90d: number | null
+          price_stats_obs_90d: number | null
+          price_stats_updated_at: string | null
           priority: number | null
           priority_source: Database["public"]["Enums"]["priority_source_type"] | null
           priority_updated_at: string | null
@@ -1109,21 +1437,34 @@ export type Database = {
           isSetofReturn: true
         }
       }
-      show_limit: { Args: never; Returns: number }
+      show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
+      suggest_product_successors: { Args: { p_limit?: number }; Returns: Json }
       unaccent: { Args: { "": string }; Returns: string }
-      upsert_price_point: {
-        Args: {
-          p_deposit_amount?: number
-          p_discount: number
-          p_price: number
-          p_price_per_major_unit: number
-          p_price_recommended: number
-          p_store_product_id: number
-          p_timestamp?: string
-        }
-        Returns: Json
-      }
+      upsert_price_point:
+        | {
+            Args: {
+              p_deposit_amount?: number
+              p_discount: number
+              p_price: number
+              p_price_per_major_unit: number
+              p_price_recommended: number
+              p_store_product_id: number
+              p_timestamp?: string
+            }
+            Returns: Json
+          }
+        | {
+            Args: {
+              p_discount: number
+              p_price: number
+              p_price_per_major_unit: number
+              p_price_recommended: number
+              p_store_product_id: number
+              p_timestamp?: string
+            }
+            Returns: Json
+          }
     }
     Enums: {
       plan_tier: "free" | "plus"
@@ -1246,9 +1587,6 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
-  graphql_public: {
-    Enums: {},
-  },
   public: {
     Enums: {
       plan_tier: ["free", "plus"],
