@@ -981,7 +981,7 @@
         "brandInputAria": "Filtrar por marca",
         "brandHint": "Corresponde ao campo de marca que guardamos para cada produto.",
         "priceRange": "Intervalo de preços",
-        "discounted": "Apenas com desconto",
+        "discounted": "Em promoção",
         "available": "Apenas disponíveis",
         "priority": "Prioridade",
         "source": "Origem",
@@ -990,16 +990,16 @@
         "active": "{count} ativos",
         "categoriesHeading": "Categorias",
         "categoryOneSelected": "Uma categoria selecionada",
-        "dev": {
-          "insiders": "Insiders",
-          "options": "Opções de desenvolvimento",
+        "admin": {
+          "title": "Filtros de administração",
+          "options": "Listagem",
           "orderByPriority": "Fila: ordem de prioridade",
           "onlyAvailable": "Apenas disponíveis",
-          "onlyDiscounted": "Apenas com desconto",
-          "priority": "Filtro de prioridade",
+          "priority": "Prioridade de recolha",
           "prioritySource": "Origem da atribuição",
           "sourceAi": "IA / automático",
-          "sourceManual": "Manual"
+          "sourceManual": "Manual",
+          "presets": "Vistas de administração"
         }
       },
       "pagination": {

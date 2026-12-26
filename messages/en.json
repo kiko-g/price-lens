@@ -981,7 +981,7 @@
         "brandInputAria": "Filter by brand",
         "brandHint": "Matches the brand field we store for each product.",
         "priceRange": "Price range",
-        "discounted": "Only discounted",
+        "discounted": "On promotion",
         "available": "Only available",
         "priority": "Priority",
         "source": "Source",
@@ -990,16 +990,16 @@
         "active": "{count} active",
         "categoriesHeading": "Categories",
         "categoryOneSelected": "One category selected",
-        "dev": {
-          "insiders": "Insiders",
-          "options": "Developer options",
+        "admin": {
+          "title": "Admin filters",
+          "options": "Listing",
           "orderByPriority": "Queue: priority order",
           "onlyAvailable": "Only available listings",
-          "onlyDiscounted": "Only discounted",
-          "priority": "Priority filter",
+          "priority": "Scrape priority",
           "prioritySource": "Assignee source",
           "sourceAi": "AI / automated",
-          "sourceManual": "Manual"
+          "sourceManual": "Manual",
+          "presets": "Admin views"
         }
       },
       "pagination": {

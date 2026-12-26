@@ -23,6 +23,7 @@ function formatDateToday(): string {
 }
 
 const SORT_OPTIONS = [
+  { value: "relevance", label: "Best match" },
   { value: "a-z", label: "A to Z" },
   { value: "z-a", label: "Z to A" },
   { value: "price-low-high", label: "Cheapest" },
@@ -71,7 +72,7 @@ export const TESTABLE_ROUTES: TestableRoute[] = [
       { name: "page", type: "number", default: 1, placeholder: "Page" },
       { name: "limit", type: "number", default: 36, placeholder: "Limit" },
       { name: "origin", type: "number", default: 1, placeholder: "Origin (1-3)" },
-      { name: "sort", type: "select", default: "updated-newest", options: SORT_OPTIONS },
+      { name: "sort", type: "select", default: "relevance", options: SORT_OPTIONS },
       { name: "searchType", type: "select", default: "any", options: SEARCH_TYPE_OPTIONS },
       { name: "q", type: "string", default: "", placeholder: "Search query" },
       { name: "orderByPriority", type: "boolean", default: true },

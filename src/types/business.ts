@@ -29,7 +29,7 @@ export const STORE_COLORS_SECONDARY: Record<number, string> = {
 }
 
 export const SORT_LABELS: Record<string, string> = {
-  relevance: "Best match (search)",
+  relevance: "Best match",
   "a-z": "A to Z",
   "z-a": "Z to A",
   "price-low-high": "Cheapest",
@@ -74,8 +74,11 @@ export const sortByTypes = [
 
 export type SortByType = (typeof sortByTypes)[number]
 
-/** Default /products `sort` when the URL omits it (browse without an active search). */
-export const DEFAULT_BROWSE_SORT: SortByType = "updated-newest"
+/**
+ * Default /products `sort` when the URL omits it. Without a search it orders by product relevance;
+ * with a search, by text match with relevance as the tie-breaker.
+ */
+export const DEFAULT_BROWSE_SORT: SortByType = "relevance"
 
 export const getSortByType = (sortBy: string) => {
   if (sortByTypes.includes(sortBy as SortByType)) return sortBy as SortByType
@@ -98,7 +101,7 @@ export const daysAmountInRange: {
 }
 
 export const STORE_PRODUCT_FILTER_DEFAULTS_MAP = {
-  sort: "updated-newest",
+  sort: DEFAULT_BROWSE_SORT,
   origin: [],
   priority: [],
   categories: [],

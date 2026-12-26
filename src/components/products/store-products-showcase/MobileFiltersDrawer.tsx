@@ -1,31 +1,29 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { CanonicalCategory } from "@/types"
 import { type SearchType, type SortByType } from "@/types/business"
-import { PRODUCT_PRIORITY_LEVELS } from "@/lib/business/priority"
 import { SORT_OPTIONS_GROUPS, ALL_SORT_LABELS } from "@/lib/business/filters"
 import { cn } from "@/lib/utils"
 import { SupermarketChainBadge, getSupermarketChainName } from "@/components/products/SupermarketChainBadge"
 import { SupermarketChain } from "@/types/business"
 import { toCategorySlug, parseCategoryId } from "./url-state"
-import { useCanonicalCategories, useFlatCategories, type FlatCategory } from "./CategoryFilter"
-import { PriceRangeFilter } from "./FilterControls"
+import { categoryContainsId, useCanonicalCategories, useFlatCategories, type FlatCategory } from "./CategoryFilter"
+import { AdminCatalogFilters } from "./AdminCatalogFilters"
+import type { PrioritySource } from "@/types"
+import { useCanAccessAdmin } from "@/contexts/UserContext"
 
 import { useScrollDirection } from "@/hooks/useScrollDirection"
-import { Drawer, DrawerContent } from "@/components/ui/drawer"
+import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Checkbox } from "@/components/ui/checkbox"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { DevBadge } from "@/components/ui/combo/dev-badge"
-import { PriorityBubble } from "@/components/products/PriorityBubble"
+import { Switch } from "@/components/ui/switch"
 import { SearchContainer } from "@/components/layout/search"
 import {
   BadgePercentIcon,
   ChevronDownIcon,
   CircleCheckIcon,
-  CrownIcon,
   FilterIcon,
   Loader2Icon,
   SearchIcon,
@@ -131,6 +129,7 @@ export function MobileNav({
           <button
             type="button"
             onClick={onFilterPress}
+            aria-label={t("mobile.filtersAndSortTitle")}
             className="active:bg-accent relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border"
           >
             <FilterIcon className="text-muted-foreground h-4 w-4" />
@@ -198,26 +197,6 @@ function FilterSummaryRow({
 }
 
 // ============================================================================
-// Helper: price range summary text
-// ============================================================================
-
-const PRICE_CHIPS = [
-  { label: "Under 2€", min: "", max: "2" },
-  { label: "2–5€", min: "2", max: "5" },
-  { label: "5–10€", min: "5", max: "10" },
-  { label: "10€+", min: "10", max: "" },
-] as const
-
-function priceRangeSummary(min: string, max: string): string {
-  if (!min && !max) return "Any price"
-  const chip = PRICE_CHIPS.find((c) => c.min === min && c.max === max)
-  if (chip) return chip.label
-  if (min && max) return `${min}€ – ${max}€`
-  if (min) return `From ${min}€`
-  return `Up to ${max}€`
-}
-
-// ============================================================================
 // Helper: store origin summary text
 // ============================================================================
 
@@ -243,14 +222,12 @@ function brandSummary(brand: string): string {
 // MobileFiltersDrawer
 // ============================================================================
 
-type DrawerView = "filters" | "categories" | "sort" | "stores" | "price" | "brand"
+type DrawerView = "filters" | "categories" | "sort" | "stores" | "brand"
 
 export interface MobileFiltersDrawerProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   activeFilterCount: number
-  /** Used to show/hide search relevance sort when there is no active query */
-  searchQueryForSort: string
   localFilters: {
     searchType: SearchType
     sortBy: SortByType
@@ -267,10 +244,13 @@ export interface MobileFiltersDrawerProps {
   }
   selectedOrigins: number[]
   selectedPriorities: number[]
+  selectedSources: PrioritySource[]
   /** Mobile store sheet: replace selection (empty = all stores, same as cleared filter). */
   onSetOrigins: (originIds: number[]) => void
   onPriorityToggle: (level: number) => void
   onClearPriority: () => void
+  onSourceToggle: (source: PrioritySource) => void
+  onClearSources: () => void
   onCategoryChange: (categorySlug: string) => void
   onSortChange: (sort: SortByType) => void
   onTogglePriorityOrder: () => void
@@ -284,13 +264,15 @@ export function MobileFiltersDrawer({
   open,
   onOpenChange,
   activeFilterCount,
-  searchQueryForSort,
   localFilters,
   selectedOrigins,
   selectedPriorities,
+  selectedSources,
   onSetOrigins,
   onPriorityToggle,
   onClearPriority,
+  onSourceToggle,
+  onClearSources,
   onCategoryChange,
   onSortChange,
   onTogglePriorityOrder,
@@ -315,6 +297,7 @@ export function MobileFiltersDrawer({
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="max-h-[85svh] min-h-[min(24rem,72svh)] lg:hidden">
+        <DrawerTitle className="sr-only">{t("mobile.filtersAndSortTitle")}</DrawerTitle>
         {view === "categories" ? (
           <MobileCategoryPickerView
             categories={categories}
@@ -329,7 +312,6 @@ export function MobileFiltersDrawer({
         ) : view === "sort" ? (
           <MobileSortPickerView
             currentSort={localFilters.sortBy}
-            showSearchRelevance={Boolean(searchQueryForSort)}
             onSelect={(sort) => {
               onSortChange(sort)
               setView("filters")
@@ -348,29 +330,34 @@ export function MobileFiltersDrawer({
             onSetOrigins={onSetOrigins}
             onBack={() => setView("filters")}
           />
-        ) : view === "price" ? (
-          <MobilePriceRangeView
-            priceMin={localFilters.priceMin}
-            priceMax={localFilters.priceMax}
-            onChange={onPriceRangeChange}
-            onBack={() => setView("filters")}
-          />
         ) : (
           <MainFiltersView
             sortLabel={sortLabel}
             categorySummary={selectedCat ? selectedCat.breadcrumb : t("mobile.categoryAll")}
             storeSummary={storeOriginSummary(selectedOrigins)}
             brandSummaryText={brandSummary(localFilters.brand)}
-            priceSummary={priceRangeSummary(localFilters.priceMin, localFilters.priceMax)}
             activeFilterCount={activeFilterCount}
-            localFilters={localFilters}
-            selectedPriorities={selectedPriorities}
-            onViewChange={setView}
-            onTogglePriorityOrder={onTogglePriorityOrder}
-            onToggleAvailable={onToggleAvailable}
+            onlyDiscounted={localFilters.onlyDiscounted}
             onToggleDiscounted={onToggleDiscounted}
-            onPriorityToggle={onPriorityToggle}
-            onClearPriority={onClearPriority}
+            onViewChange={setView}
+            adminFilters={
+              <AdminCatalogFilters
+                idPrefix="mobile"
+                orderByPriority={localFilters.orderByPriority}
+                onlyAvailable={localFilters.onlyAvailable}
+                selectedPriorities={selectedPriorities}
+                selectedSources={selectedSources}
+                priceMin={localFilters.priceMin}
+                priceMax={localFilters.priceMax}
+                onTogglePriorityOrder={onTogglePriorityOrder}
+                onToggleAvailable={onToggleAvailable}
+                onPriorityToggle={onPriorityToggle}
+                onClearPriority={onClearPriority}
+                onSourceToggle={onSourceToggle}
+                onClearSources={onClearSources}
+                onPriceRangeChange={onPriceRangeChange}
+              />
+            }
           />
         )}
       </DrawerContent>
@@ -387,34 +374,25 @@ function MainFiltersView({
   categorySummary,
   storeSummary,
   brandSummaryText,
-  priceSummary,
   activeFilterCount,
-  localFilters,
-  selectedPriorities,
-  onViewChange,
-  onTogglePriorityOrder,
-  onToggleAvailable,
+  onlyDiscounted,
   onToggleDiscounted,
-  onPriorityToggle,
-  onClearPriority,
+  onViewChange,
+  adminFilters,
 }: {
   sortLabel: string
   categorySummary: string
   storeSummary: string
   brandSummaryText: string
-  priceSummary: string
   activeFilterCount: number
-  localFilters: MobileFiltersDrawerProps["localFilters"]
-  selectedPriorities: number[]
-  onViewChange: (view: DrawerView) => void
-  onTogglePriorityOrder: () => void
-  onToggleAvailable: () => void
+  onlyDiscounted: boolean
   onToggleDiscounted: () => void
-  onPriorityToggle: (level: number) => void
-  onClearPriority: () => void
+  onViewChange: (view: DrawerView) => void
+  adminFilters: ReactNode
 }) {
   const t = useTranslations("products.showcase")
-  const [insidersOpen, setInsidersOpen] = useState(false)
+  const canAccessAdmin = useCanAccessAdmin()
+  const [adminOpen, setAdminOpen] = useState(false)
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -435,108 +413,28 @@ function MainFiltersView({
         <FilterSummaryRow label={t("filters.sortBy")} value={sortLabel} onClick={() => onViewChange("sort")} />
         <FilterSummaryRow label={t("filters.store")} value={storeSummary} onClick={() => onViewChange("stores")} />
         <FilterSummaryRow label={t("filters.brand")} value={brandSummaryText} onClick={() => onViewChange("brand")} />
-        <FilterSummaryRow
-          label={t("filters.priceRange")}
-          value={priceSummary}
-          onClick={() => onViewChange("price")}
-          isLast={process.env.NODE_ENV !== "development"}
-        />
+        <div className={cn("flex min-h-14 items-center justify-between gap-3", canAccessAdmin && "border-b")}>
+          <Label htmlFor="mobile-on-promotion" className="flex flex-1 items-center gap-2 py-4 text-sm font-semibold">
+            <BadgePercentIcon className="size-4" />
+            {t("filters.discounted")}
+          </Label>
+          <Switch id="mobile-on-promotion" checked={onlyDiscounted} onCheckedChange={onToggleDiscounted} />
+        </div>
 
-        {/* Insiders (dev only) */}
-        {process.env.NODE_ENV === "development" && (
+        {canAccessAdmin && (
           <div>
             <button
               type="button"
-              onClick={() => setInsidersOpen((v) => !v)}
+              onClick={() => setAdminOpen((v) => !v)}
+              aria-expanded={adminOpen}
               className="flex w-full items-center justify-between py-4"
             >
-              <span className="flex items-center gap-1 text-sm font-semibold">
-                {t("filters.dev.insiders")}
-                <DevBadge />
-              </span>
+              <span className="text-sm font-semibold">{t("filters.admin.title")}</span>
               <ChevronDownIcon
-                className={cn("text-muted-foreground h-4 w-4 transition-transform", insidersOpen && "rotate-180")}
+                className={cn("text-muted-foreground h-4 w-4 transition-transform", adminOpen && "rotate-180")}
               />
             </button>
-            {insidersOpen && (
-              <div className="flex flex-col gap-3 pb-4">
-                <div className="flex flex-col gap-2">
-                  <span className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-                    {t("filters.dev.options")}
-                  </span>
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="mobile-order-by-priority"
-                      checked={localFilters.orderByPriority}
-                      onCheckedChange={onTogglePriorityOrder}
-                    />
-                    <Label
-                      htmlFor="mobile-order-by-priority"
-                      className="flex w-full cursor-pointer items-center gap-2 text-sm hover:opacity-80"
-                    >
-                      <CrownIcon className="h-4 w-4" />
-                      {t("filters.dev.orderByPriority")}
-                    </Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="mobile-only-available"
-                      checked={localFilters.onlyAvailable}
-                      onCheckedChange={onToggleAvailable}
-                    />
-                    <Label
-                      htmlFor="mobile-only-available"
-                      className="flex w-full cursor-pointer items-center gap-2 text-sm hover:opacity-80"
-                    >
-                      <CircleCheckIcon className="h-4 w-4" />
-                      {t("filters.dev.onlyAvailable")}
-                    </Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="mobile-only-discounted"
-                      checked={localFilters.onlyDiscounted}
-                      onCheckedChange={onToggleDiscounted}
-                    />
-                    <Label
-                      htmlFor="mobile-only-discounted"
-                      className="flex w-full cursor-pointer items-center gap-2 text-sm hover:opacity-80"
-                    >
-                      <BadgePercentIcon className="h-4 w-4" />
-                      {t("filters.dev.onlyDiscounted")}
-                    </Label>
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-                      {t("filters.dev.priority")}
-                    </span>
-                    {selectedPriorities.length > 0 && (
-                      <button onClick={onClearPriority} className="text-muted-foreground text-xs hover:underline">
-                        {t("filters.clear")}
-                      </button>
-                    )}
-                  </div>
-                  {PRODUCT_PRIORITY_LEVELS.map((level) => (
-                    <div key={level} className="flex items-center space-x-2">
-                      <Checkbox
-                        id={`mobile-priority-${level}`}
-                        checked={selectedPriorities.includes(level)}
-                        onCheckedChange={() => onPriorityToggle(level)}
-                      />
-                      <Label
-                        htmlFor={`mobile-priority-${level}`}
-                        className="flex w-full cursor-pointer items-center gap-2 text-sm hover:opacity-80"
-                      >
-                        <PriorityBubble priority={level} size="sm" useDescription />
-                      </Label>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+            {adminOpen && <div className="pb-4">{adminFilters}</div>}
           </div>
         )}
       </div>
@@ -550,27 +448,21 @@ function MainFiltersView({
 
 function MobileSortPickerView({
   currentSort,
-  showSearchRelevance,
   onSelect,
   onBack,
 }: {
   currentSort: SortByType
-  showSearchRelevance: boolean
   onSelect: (sort: SortByType) => void
   onBack: () => void
 }) {
   const t = useTranslations("products.showcase")
-  const sortGroups = useMemo(() => {
-    if (showSearchRelevance) return SORT_OPTIONS_GROUPS
-    return SORT_OPTIONS_GROUPS.filter((g) => g.label !== "Search")
-  }, [showSearchRelevance])
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <SubViewHeader title={t("filters.sortBy")} onBack={onBack} />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4">
         <RadioGroup value={currentSort} onValueChange={(v) => onSelect(v as SortByType)} className="gap-0">
-          {sortGroups.map((group, gi) => (
+          {SORT_OPTIONS_GROUPS.map((group, gi) => (
             <div key={group.label} className={cn(gi > 0 && "border-border mt-2 border-t pt-2")}>
               <span className="text-muted-foreground mb-1.5 block text-[11px] font-medium tracking-wider uppercase">
                 {group.label}
@@ -703,39 +595,8 @@ function MobileStorePickerView({
 }
 
 // ============================================================================
-// Price Range sub-view
-// ============================================================================
-
-function MobilePriceRangeView({
-  priceMin,
-  priceMax,
-  onChange,
-  onBack,
-}: {
-  priceMin: string
-  priceMax: string
-  onChange: (min: string, max: string) => void
-  onBack: () => void
-}) {
-  const t = useTranslations("products.showcase")
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <SubViewHeader title={t("filters.priceRange")} onBack={onBack} />
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 pt-1">
-        <PriceRangeFilter className="gap-4" priceMin={priceMin} priceMax={priceMax} onChange={onChange} />
-      </div>
-    </div>
-  )
-}
-
-// ============================================================================
 // Mobile Category Picker (full-screen drill-down)
 // ============================================================================
-
-function categoryContainsId(cat: CanonicalCategory, targetId: number): boolean {
-  if (cat.id === targetId) return true
-  return cat.children?.some((child) => categoryContainsId(child, targetId)) ?? false
-}
 
 function MobileCategoryPickerView({
   categories,

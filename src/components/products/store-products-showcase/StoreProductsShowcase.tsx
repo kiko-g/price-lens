@@ -10,9 +10,8 @@ import { useTrackedDebouncedCallback } from "@/hooks/useTrackedDebouncedCallback
 import { usePullToRefresh } from "@/hooks/usePullToRefresh"
 import { useMediaQuery } from "@/hooks/useMediaQuery"
 import { useBrand } from "@/contexts/BrandContext"
-import { useIsReviewer } from "@/contexts/UserContext"
-import { searchTypes, type SearchType, type SortByType, DEFAULT_BROWSE_SORT } from "@/types/business"
-import { PRODUCT_PRIORITY_LEVELS } from "@/lib/business/priority"
+import { useCanAccessAdmin, useIsReviewer } from "@/contexts/UserContext"
+import { searchTypes, type SearchType, type SortByType } from "@/types/business"
 import { cn, serializeArray } from "@/lib/utils"
 import { UTILITY_SORT_OPTIONS, ALL_SORT_LABELS } from "@/lib/business/filters"
 
@@ -27,7 +26,9 @@ import {
 import { CanonicalCategoryCascade } from "./CategoryFilter"
 import { MobileFiltersDrawer, MobileNav } from "./MobileFiltersDrawer"
 import { ProductBatchMilestone } from "./ProductBatchMilestone"
-import { PriceRangeFilter, SmartViewPresets } from "./FilterControls"
+import { SmartViewPresets } from "./FilterControls"
+import { AdminCatalogFilters } from "./AdminCatalogFilters"
+import { CategoryChips } from "./CategoryChips"
 import { PaginationControls, BottomPagination } from "./PaginationControls"
 import { DebounceProgressBar, LoadingGrid, EmptyState } from "./StateViews"
 
@@ -56,29 +57,18 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { Label } from "@/components/ui/label"
 import { Checkbox } from "@/components/ui/checkbox"
+import { Switch } from "@/components/ui/switch"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { StoreProductCard } from "@/components/products/StoreProductCard"
 import { ErrorStateView } from "@/components/ui/combo/state-views"
 import { AuchanSvg, ContinenteSvg, PingoDoceSvg } from "@/components/logos"
 import { getSupermarketChainName } from "@/components/products/SupermarketChainBadge"
-import { PriorityBubble } from "@/components/products/PriorityBubble"
 import { ProductGridWrapper } from "@/components/products/ProductGridWrapper"
 import { ScrapeUrlDialog } from "@/components/admin/ScrapeUrlDialog"
 import { BulkPriorityDialog } from "@/components/admin/BulkPriorityDialog"
 import { TrackingInformationDialog } from "@/components/admin/TrackingInformationDialog"
 
-import {
-  BadgePercentIcon,
-  BotIcon,
-  CircleCheckIcon,
-  CrownIcon,
-  HandIcon,
-  InfoIcon,
-  Loader2Icon,
-  MoreHorizontalIcon,
-  PackageIcon,
-  RefreshCcwIcon,
-} from "lucide-react"
+import { BadgePercentIcon, InfoIcon, Loader2Icon, MoreHorizontalIcon, PackageIcon, RefreshCcwIcon } from "lucide-react"
 
 interface StoreProductsShowcaseProps {
   limit?: number
@@ -90,15 +80,10 @@ export function StoreProductsShowcase({ limit = 20, children }: StoreProductsSho
   const { urlState, updateUrl, pageTitle } = useUrlState()
   const tShowcase = useTranslations("products.showcase")
   const isReviewer = useIsReviewer()
+  const canAccessAdmin = useCanAccessAdmin()
   const brand = useBrand()
 
-  useEffect(() => {
-    if (!urlState.query.trim() && urlState.sortBy === "relevance") {
-      updateUrl({ sort: DEFAULT_BROWSE_SORT, page: 1 })
-    }
-  }, [urlState.query, urlState.sortBy, updateUrl])
-
-  const DEFAULT_ACCORDION_VALUES = ["sort", "store-origin", "price-range", "categories", "brand"]
+  const DEFAULT_ACCORDION_VALUES = ["sort", "store-origin", "categories", "brand"]
 
   // Desktop detection (lg breakpoint = 1024px) - debounce only applies on desktop
   const isDesktop = useMediaQuery("(min-width: 1024px)")
@@ -350,12 +335,6 @@ export function StoreProductsShowcase({ limit = 20, children }: StoreProductsSho
     })
   }, [urlState])
 
-  const sortOptionsForSelect = useMemo(() => {
-    const hasSearch = Boolean(queryInput.trim()) || Boolean(urlState.query.trim())
-    if (hasSearch) return UTILITY_SORT_OPTIONS
-    return UTILITY_SORT_OPTIONS.filter((o) => o.value !== "relevance")
-  }, [queryInput, urlState.query])
-
   // ============================================================================
   // Handlers
   // ============================================================================
@@ -510,6 +489,11 @@ export function StoreProductsShowcase({ limit = 20, children }: StoreProductsSho
   const handleClearBrand = () => {
     setLocalFilters((prev) => ({ ...prev, brand: "" }))
     debouncedUpdateUrl({ brand: null, page: 1 })
+  }
+
+  const handlePriceRangeChange = (min: string, max: string) => {
+    setLocalFilters((prev) => ({ ...prev, priceMin: min, priceMax: max }))
+    debouncedUpdateUrl({ price_min: min || null, price_max: max || null, page: 1 })
   }
 
   const handleClearFilters = () => {
@@ -757,17 +741,7 @@ export function StoreProductsShowcase({ limit = 20, children }: StoreProductsSho
             onChange={(e) => {
               const value = e.target.value
               setQueryInput(value)
-              const updates: Record<string, string | number | boolean | null> = { q: value || null, page: 1 }
-
-              if (value.trim() && localFilters.sortBy === (FILTER_CONFIG.sortBy.default as string)) {
-                setLocalFilters((prev) => ({ ...prev, sortBy: "relevance" as SortByType }))
-                updates.sort = "relevance"
-              } else if (!value.trim() && localFilters.sortBy === "relevance") {
-                setLocalFilters((prev) => ({ ...prev, sortBy: FILTER_CONFIG.sortBy.default as SortByType }))
-                updates.sort = null
-              }
-
-              debouncedUpdateUrl(updates)
+              debouncedUpdateUrl({ q: value || null, page: 1 })
             }}
             onKeyDown={(e) => e.key === "Enter" && handleSearch()}
           />
@@ -815,6 +789,21 @@ export function StoreProductsShowcase({ limit = 20, children }: StoreProductsSho
             </div>
           )}
 
+          <div className="flex items-center justify-between gap-2 border-t py-2.5">
+            <Label
+              htmlFor="desktop-on-promotion"
+              className="flex cursor-pointer items-center gap-2 text-sm font-medium"
+            >
+              <BadgePercentIcon className="size-4" />
+              {tShowcase("filters.discounted")}
+            </Label>
+            <Switch
+              id="desktop-on-promotion"
+              checked={localFilters.onlyDiscounted}
+              onCheckedChange={handleToggleDiscounted}
+            />
+          </div>
+
           {/* Filters Accordion */}
           <Accordion type="multiple" className="w-full border-t" defaultValue={DEFAULT_ACCORDION_VALUES}>
             {/* Sort Options */}
@@ -844,7 +833,7 @@ export function StoreProductsShowcase({ limit = 20, children }: StoreProductsSho
                         </div>
                       </SelectTrigger>
                       <SelectContent>
-                        {sortOptionsForSelect.map((option) => (
+                        {UTILITY_SORT_OPTIONS.map((option) => (
                           <SelectItem key={option.value} value={option.value}>
                             <div className="flex items-center gap-2">
                               <option.icon className="h-4 w-4" />
@@ -919,41 +908,6 @@ export function StoreProductsShowcase({ limit = 20, children }: StoreProductsSho
               </AccordionContent>
             </AccordionItem>
 
-            {/* Price Range Filter */}
-            <AccordionItem value="price-range">
-              <AccordionTrigger className="cursor-pointer justify-between gap-2 py-2 text-sm font-medium hover:no-underline">
-                {tShowcase("filters.priceRange")}
-                {(localFilters.priceMin || localFilters.priceMax) && (
-                  <span
-                    role="button"
-                    tabIndex={0}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      setLocalFilters((prev) => ({ ...prev, priceMin: "", priceMax: "" }))
-                      debouncedUpdateUrl({ price_min: null, price_max: null, page: 1 })
-                    }}
-                    className="text-muted-foreground hover:text-foreground ml-auto text-xs underline-offset-2 hover:underline"
-                  >
-                    {tShowcase("filters.clear")}
-                  </span>
-                )}
-              </AccordionTrigger>
-              <AccordionContent className="pb-3">
-                <PriceRangeFilter
-                  priceMin={localFilters.priceMin}
-                  priceMax={localFilters.priceMax}
-                  onChange={(min, max) => {
-                    setLocalFilters((prev) => ({ ...prev, priceMin: min, priceMax: max }))
-                    debouncedUpdateUrl({
-                      price_min: min || null,
-                      price_max: max || null,
-                      page: 1,
-                    })
-                  }}
-                />
-              </AccordionContent>
-            </AccordionItem>
-
             {/* Brand filter */}
             <AccordionItem value="brand">
               <AccordionTrigger className="cursor-pointer justify-between gap-2 py-2 text-sm font-medium hover:no-underline">
@@ -1013,142 +967,28 @@ export function StoreProductsShowcase({ limit = 20, children }: StoreProductsSho
               </AccordionContent>
             </AccordionItem>
 
-            {/* Insiders (dev only) */}
-            {process.env.NODE_ENV === "development" && (
-              <AccordionItem value="insiders">
+            {canAccessAdmin && (
+              <AccordionItem value="admin">
                 <AccordionTrigger className="cursor-pointer justify-between gap-2 py-2 text-sm font-medium hover:no-underline">
-                  <span className="flex flex-1 items-center gap-1">
-                    {tShowcase("filters.dev.insiders")}
-                    <DevBadge />
-                  </span>
+                  {tShowcase("filters.admin.title")}
                 </AccordionTrigger>
                 <AccordionContent className="pb-3">
-                  <div className="flex flex-col gap-3">
-                    <div className="flex flex-col gap-2">
-                      <span className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-                        {tShowcase("filters.dev.options")}
-                      </span>
-                      <div className="flex items-center space-x-2">
-                        <Checkbox
-                          id="order-by-priority"
-                          checked={localFilters.orderByPriority}
-                          onCheckedChange={handleTogglePriorityOrder}
-                        />
-                        <Label
-                          htmlFor="order-by-priority"
-                          className="flex w-full cursor-pointer items-center gap-2 text-sm hover:opacity-80"
-                        >
-                          <CrownIcon className="h-4 w-4" />
-                          {tShowcase("filters.dev.orderByPriority")}
-                        </Label>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <Checkbox
-                          id="only-available"
-                          checked={localFilters.onlyAvailable}
-                          onCheckedChange={handleToggleAvailable}
-                        />
-                        <Label
-                          htmlFor="only-available"
-                          className="flex w-full cursor-pointer items-center gap-2 text-sm hover:opacity-80"
-                        >
-                          <CircleCheckIcon className="h-4 w-4" />
-                          {tShowcase("filters.dev.onlyAvailable")}
-                        </Label>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <Checkbox
-                          id="only-discounted"
-                          checked={localFilters.onlyDiscounted}
-                          onCheckedChange={handleToggleDiscounted}
-                        />
-                        <Label
-                          htmlFor="only-discounted"
-                          className="flex w-full cursor-pointer items-center gap-2 text-sm hover:opacity-80"
-                        >
-                          <BadgePercentIcon className="h-4 w-4" />
-                          {tShowcase("filters.dev.onlyDiscounted")}
-                        </Label>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col gap-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-                          {tShowcase("filters.dev.priority")}
-                        </span>
-                        {selectedPriorities.length > 0 && (
-                          <button
-                            onClick={handleClearPriority}
-                            className="text-muted-foreground hover:text-foreground text-xs hover:underline"
-                          >
-                            {tShowcase("filters.clear")}
-                          </button>
-                        )}
-                      </div>
-                      {PRODUCT_PRIORITY_LEVELS.filter((level) => level !== 0)
-                        .sort((a, b) => (b ?? 0) - (a ?? 0))
-                        .map((level) => (
-                          <div key={level} className="flex items-center space-x-2">
-                            <Checkbox
-                              id={`priority-${level}`}
-                              checked={selectedPriorities.includes(level)}
-                              onCheckedChange={() => handlePriorityToggle(level)}
-                            />
-                            <Label
-                              htmlFor={`priority-${level}`}
-                              className="flex w-full cursor-pointer items-center gap-2 text-sm hover:opacity-80"
-                            >
-                              <PriorityBubble priority={level} size="sm" useDescription usePeriod />
-                            </Label>
-                          </div>
-                        ))}
-                    </div>
-
-                    <div className="flex flex-col gap-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-                          {tShowcase("filters.dev.prioritySource")}
-                        </span>
-                        {selectedSources.length > 0 && (
-                          <button
-                            onClick={handleClearSources}
-                            className="text-muted-foreground hover:text-foreground text-xs hover:underline"
-                          >
-                            {tShowcase("filters.clear")}
-                          </button>
-                        )}
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <Checkbox
-                          id="source-ai"
-                          checked={selectedSources.includes("ai")}
-                          onCheckedChange={() => handleSourceToggle("ai")}
-                        />
-                        <Label
-                          htmlFor="source-ai"
-                          className="flex w-full cursor-pointer items-center gap-2 text-sm hover:opacity-80"
-                        >
-                          <BotIcon className="h-4 w-4" />
-                          {tShowcase("filters.dev.sourceAi")}
-                        </Label>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <Checkbox
-                          id="source-manual"
-                          checked={selectedSources.includes("manual")}
-                          onCheckedChange={() => handleSourceToggle("manual")}
-                        />
-                        <Label
-                          htmlFor="source-manual"
-                          className="flex w-full cursor-pointer items-center gap-2 text-sm hover:opacity-80"
-                        >
-                          <HandIcon className="h-4 w-4" />
-                          {tShowcase("filters.dev.sourceManual")}
-                        </Label>
-                      </div>
-                    </div>
-                  </div>
+                  <AdminCatalogFilters
+                    idPrefix="desktop"
+                    orderByPriority={localFilters.orderByPriority}
+                    onlyAvailable={localFilters.onlyAvailable}
+                    selectedPriorities={selectedPriorities}
+                    selectedSources={selectedSources}
+                    priceMin={localFilters.priceMin}
+                    priceMax={localFilters.priceMax}
+                    onTogglePriorityOrder={handleTogglePriorityOrder}
+                    onToggleAvailable={handleToggleAvailable}
+                    onPriorityToggle={handlePriorityToggle}
+                    onClearPriority={handleClearPriority}
+                    onSourceToggle={handleSourceToggle}
+                    onClearSources={handleClearSources}
+                    onPriceRangeChange={handlePriceRangeChange}
+                  />
                 </AccordionContent>
               </AccordionItem>
             )}
@@ -1173,23 +1013,22 @@ export function StoreProductsShowcase({ limit = 20, children }: StoreProductsSho
         open={mobileFiltersOpen}
         onOpenChange={setMobileFiltersOpen}
         activeFilterCount={activeFilterCount}
-        searchQueryForSort={queryInput.trim() || urlState.query.trim()}
         localFilters={localFilters}
         selectedOrigins={selectedOrigins}
         selectedPriorities={selectedPriorities}
+        selectedSources={selectedSources}
         onSetOrigins={handleSetOrigins}
         onPriorityToggle={handlePriorityToggle}
         onClearPriority={handleClearPriority}
+        onSourceToggle={handleSourceToggle}
+        onClearSources={handleClearSources}
         onCategoryChange={handleCategoryChange}
         onSortChange={handleSortChange}
         onTogglePriorityOrder={handleTogglePriorityOrder}
         onToggleAvailable={handleToggleAvailable}
         onToggleDiscounted={handleToggleDiscounted}
         onBrandChange={handleBrandInputChange}
-        onPriceRangeChange={(min, max) => {
-          setLocalFilters((prev) => ({ ...prev, priceMin: min, priceMax: max }))
-          debouncedUpdateUrl({ price_min: min || null, price_max: max || null, page: 1 })
-        }}
+        onPriceRangeChange={handlePriceRangeChange}
       />
 
       {/* Main Content Area */}
@@ -1215,6 +1054,12 @@ export function StoreProductsShowcase({ limit = 20, children }: StoreProductsSho
           </div>
         )}
 
+        <CategoryChips
+          className="mb-3"
+          selectedCategorySlug={localFilters.category}
+          onCategoryChange={handleCategoryChange}
+        />
+
         {/* Products Grid */}
         {showSkeletons ? (
           <div className="flex w-full flex-col gap-3">
@@ -1227,15 +1072,16 @@ export function StoreProductsShowcase({ limit = 20, children }: StoreProductsSho
           </div>
         ) : displayProducts.length > 0 ? (
           <>
-            {/* Smart View Presets */}
-            <SmartViewPresets
-              urlState={urlState}
-              isLoading={isSearching}
-              onApply={(presetParams) => {
-                debouncedUpdateUrl.cancel()
-                updateUrlWithOverlay({ ...presetParams, page: 1 })
-              }}
-            />
+            {canAccessAdmin && (
+              <SmartViewPresets
+                urlState={urlState}
+                isLoading={isSearching}
+                onApply={(presetParams) => {
+                  debouncedUpdateUrl.cancel()
+                  updateUrlWithOverlay({ ...presetParams, page: 1 })
+                }}
+              />
+            )}
 
             {/* Status Bar - Desktop */}
             <div className="text-muted-foreground mb-4 hidden w-full items-center justify-between text-sm lg:flex">

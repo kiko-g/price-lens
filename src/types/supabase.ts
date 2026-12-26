@@ -1563,6 +1563,26 @@ export type Database = {
           views_30d: number
         }[]
       }
+      store_products_by_relevance: {
+        Args: Record<PropertyKey, never>
+        Returns: Database["public"]["Tables"]["store_products"]["Row"][]
+        SetofOptions: {
+          from: "*"
+          to: "store_products"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      store_products_with_canonical_by_relevance: {
+        Args: Record<PropertyKey, never>
+        Returns: Database["public"]["Views"]["store_products_with_canonical"]["Row"][]
+        SetofOptions: {
+          from: "*"
+          to: "store_products_with_canonical"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
     }
     Enums: {
       plan_tier: "free" | "plus"
