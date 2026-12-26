@@ -170,7 +170,7 @@
       },
       "login": {
         "title": "Entrar",
-        "description": "Inicia sessão no {brand} para acompanhar preços, guardar favoritos e receber alertas sobre produtos de supermercados portugueses."
+        "description": "Inicia sessão no {brand} para acompanhar preços e guardar favoritos de produtos de supermercados portugueses."
       },
       "app": {
         "title": "Obter a App",
@@ -280,19 +280,6 @@
       "body": "Não foram encontrados produtos para este produto canónico."
     }
   },
-  "email": {
-    "priceDrop": {
-      "title": "Alerta de descida de preço",
-      "greeting": "Olá {name}, um produto que estás a acompanhar acabou de descer de preço.",
-      "was": "Antes",
-      "now": "Agora",
-      "youSave": "Poupas {amount} ({percent}% de desconto)",
-      "viewProduct": "Ver produto",
-      "footerReason": "Recebeste este email porque criaste um alerta de preço no {site}.<br>Gere os teus alertas nas {profile}.",
-      "profileLink": "definições do perfil",
-      "subject": "{name} desceu {percent}% no preço"
-    }
-  },
   "toasts": {
     "favorites": {
       "added": "Adicionado aos favoritos",
@@ -315,7 +302,7 @@
   "auth": {
     "loginPrompt": {
       "title": "Guarda os teus favoritos",
-      "body": "Inicia sessão para acompanhar preços dos produtos que te interessam. Podemos avisar-te quando for a melhor altura para comprar.",
+      "body": "Inicia sessão para guardar os produtos que te interessam e comparar os preços sempre que quiseres.",
       "continueWithGoogle": "Continuar com Google",
       "noSpam": "Sem spam, prometido.",
       "ariaTitle": "Entrar",
@@ -325,7 +312,7 @@
       "loginTo": "Inicia sessão no",
       "backupTitle": "Faz uma cópia dos teus favoritos",
       "backupSubtitle": "Os teus favoritos estão guardados neste dispositivo. Liga a Google para não os perderes se limpares o navegador e para os veres noutros dispositivos.",
-      "subtitle": "Guarda favoritos, recebe alertas de descida de preço e mantém a tua lista sincronizada.",
+      "subtitle": "Guarda favoritos, acompanha o histórico de preços e mantém a tua lista sincronizada.",
       "noSpam": "Nunca usaremos o teu email para spam",
       "noSpamMicrocopy": "Sem spam, prometido. 😊",
       "smile": "sorriso",
@@ -337,9 +324,9 @@
           "title": "Guarda favoritos",
           "desc": "Acompanha os produtos que te interessam."
         },
-        "alerts": {
-          "title": "Alertas de descida",
-          "desc": "Descobre quando comprar, quando esperar e como oscilam os preços."
+        "history": {
+          "title": "Histórico de preços",
+          "desc": "Vê quando um preço está mesmo baixo."
         },
         "sync": {
           "title": "Sincroniza em todos os dispositivos",
@@ -358,7 +345,7 @@
         "timingExample": "Descida recente. Vale a pena comparar",
         "volatilityExample": "Costuma saltar entre patamares",
         "guidanceTitle": "Fica ligado aos teus produtos",
-        "guidanceBody": "Inicia sessão para guardar favoritos, receber alertas e ver as mesmas ajudas em todos os dispositivos. Menos suposições, mais dinheiro no bolso.",
+        "guidanceBody": "Inicia sessão para guardar favoritos e ver as mesmas ajudas em todos os dispositivos. Menos suposições, mais dinheiro no bolso.",
         "demoNote": "Exemplo ilustrativo. Após iniciar sessão, os teus produtos usam histórico e estatísticas reais.",
         "savingsLine": "{amount} em poupança em promoções acompanhadas no catálogo neste momento.",
         "chartHint": "90 dias (exemplo)"
@@ -476,71 +463,7 @@
       "haveAccount": "Já tens cópia na Google? Inicia sessão"
     }
   },
-  "onboarding": {
-    "welcome": {
-      "title": "Bem-vindo ao {brand}",
-      "subtitle": "Acompanha preços nos supermercados portugueses e nunca mais pagues a mais. Vamos pôr-te a usar em 30 segundos.",
-      "cta": "Começar",
-      "skip": "Saltar por agora"
-    },
-    "features": {
-      "favorites": {
-        "title": "Produtos favoritos",
-        "description": "Acompanha os produtos que compras regularmente e vê a evolução dos preços ao longo do tempo."
-      },
-      "alerts": {
-        "title": "Alertas de preço",
-        "description": "Recebe um email quando os produtos que acompanhas baixam de preço."
-      },
-      "deals": {
-        "title": "Explorar promoções",
-        "description": "Vê as maiores descidas e os melhores descontos de todas as lojas num só sítio."
-      }
-    },
-    "stores": {
-      "title": "Onde costumas comprar?",
-      "subtitle": "Escolhe as lojas que frequentas para personalizarmos a tua experiência.",
-      "continue": "Continuar",
-      "skip": "Saltar"
-    },
-    "ready": {
-      "title": "Está tudo pronto!",
-      "subtitle": "Começa a explorar produtos, marca os teus favoritos e cria alertas de preço para seres avisado quando descerem.",
-      "start": "Começar a explorar",
-      "browseDeals": "Ver promoções primeiro"
-    }
-  },
   "profile": {
-    "listsTab": {
-      "loadError": "Não foi possível carregar as listas",
-      "tryAgain": "Tentar novamente",
-      "newListPlaceholder": "Nome da nova lista…",
-      "newListDefaultName": "A minha lista",
-      "createButton": "Criar",
-      "createdToast": "Lista \"{name}\" criada",
-      "deletedToast": "Lista eliminada",
-      "emptyTitle": "Ainda sem listas de compras",
-      "emptyMessage": "Cria uma lista acima e adiciona produtos a partir de qualquer página de produto pela ação \"Adicionar à lista\".",
-      "checkedRatio": "{checked}/{total} marcados",
-      "noItems": "Sem itens. Adiciona produtos a partir das páginas de produto.",
-      "costByStore": "Custo por loja"
-    },
-    "savingsTab": {
-      "loadError": "Não foi possível carregar as estatísticas",
-      "stats": {
-        "savingsLabel": "Poupança est.",
-        "savingsDescription": "de {count, plural, one {# descida de preço} other {# descidas de preço}}",
-        "favoritesLabel": "Favoritos",
-        "favoritesDescription": "produtos acompanhados",
-        "alertsLabel": "Alertas",
-        "alertsDescription": "alertas ativos",
-        "streakLabel": "Sequência",
-        "streakValue": "{count, plural, one {# dia} other {# dias}}",
-        "streakDescription": "a verificar preços"
-      },
-      "achievementsTitle": "Conquistas",
-      "achievementsProgress": "{unlocked} / {total}"
-    },
     "settings": {
       "appearance": {
         "themeHint": "Alterna entre modo claro e escuro",
@@ -677,22 +600,19 @@
         "favoritesDescription": "{count, plural, one {# produto} other {# produtos}}",
         "favoritesViewAll": "Ver todos",
         "products": "Produtos",
-        "productsDescription": "Explorar tudo",
-        "alerts": "Alertas",
-        "alertsActive": "{count} ativos"
+        "productsDescription": "Explorar tudo"
       },
       "sections": {
         "favorites": "Os teus favoritos",
         "favoritesEmpty": "Ainda sem favoritos. Explora produtos e toca no coração.",
         "recentlyViewed": "Vistos recentemente",
         "recentlyViewedEmpty": "Os produtos que vires aparecem aqui.",
-        "activeAlerts": "Alertas ativos",
         "handpicked": "Escolhidos a dedo",
         "viewAll": "Ver todos"
       },
       "ctaCard": {
         "title": "Tira mais partido do {brand}",
-        "body": "Marca produtos como favoritos, define alertas de preço e explora promoções para começares a poupar.",
+        "body": "Marca produtos como favoritos e explora promoções para começares a poupar.",
         "browseDeals": "Ver promoções"
       },
       "carousel": {
@@ -869,7 +789,7 @@
       "trust": {
         "noPayment": "Sem pagamento",
         "averageSavings": "Média de 20% de poupança",
-        "instantAlerts": "Alertas de preço instantâneos"
+        "allStores": "Os principais supermercados num só sítio"
       },
       "fineprint": "Assume um preço médio de €{price} por produto, ~{chance}% dos produtos em promoção por mês e um desconto médio de {rate}%.",
       "disclaimer": "A poupança real depende dos teus hábitos de compra."
@@ -951,17 +871,6 @@
       "addToTrackDesktop": "<strong>Adiciona aos favoritos</strong> para ativar acompanhamento regular do preço.",
       "addToTrackMobileTitle": "Favoritos",
       "addToTrackMobile": "<strong>Favoritos</strong>: adiciona este produto para o acompanharmos com mais frequência."
-    },
-    "alertButton": {
-      "removed": "Alerta removido",
-      "set": "Alerta definido para {name}",
-      "setDescription": "Avisamos-te quando o preço descer.",
-      "ariaRemove": "Remover alerta de preço",
-      "ariaSet": "Criar alerta de preço",
-      "labelOn": "Alerta ativo",
-      "labelOff": "Alertar-me",
-      "tooltipRemove": "Remover alerta de preço",
-      "tooltipSet": "Receber aviso quando o preço descer"
     },
     "favoriteButton": {
       "signInTitle": "Inicia sessão para guardar favoritos",
@@ -1511,8 +1420,8 @@
       "githubProfile": "Perfil no GitHub"
     },
     "welcomeToast": {
-      "title": "Bem-vindo de volta!",
-      "description": "Sessão iniciada. Boas poupanças!"
+      "title": "Tudo pronto",
+      "description": "Sessão iniciada. Os teus favoritos ficam guardados na tua conta."
     },
     "pwa": {
       "installTitle": "Instalar o {brand}",

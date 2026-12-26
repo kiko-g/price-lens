@@ -121,7 +121,7 @@ describe("applyBrandToMessages", () => {
     const placeholders = brandPlaceholders(BRAND_DEFAULTS)
     const resolved = applyBrandToMessages(enMessages, placeholders)
     expect(JSON.stringify(resolved)).not.toMatch(/\{brand(Short|Legal)?\}/)
-    expect(resolved.onboarding.welcome.title).toBe("Welcome to Lince")
+    expect(resolved.layout.pwa.installTitle).toBe("Install Lince")
     expect(resolved.layout.footer.rights).toBe("© {year} Lince.")
   })
 })

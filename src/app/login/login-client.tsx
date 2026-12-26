@@ -29,10 +29,10 @@ import { cn } from "@/lib/utils"
 
 const IS_DEV = process.env.NODE_ENV === "development"
 
-const benefitKeys = ["favorites", "alerts", "sync"] as const
+const benefitKeys = ["favorites", "history", "sync"] as const
 const benefitIcons = {
   favorites: HeartIcon,
-  alerts: TrendingDownIcon,
+  history: TrendingDownIcon,
   sync: RefreshCwIcon,
 } as const
 

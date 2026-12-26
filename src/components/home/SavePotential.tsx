@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useState, useRef, useEffect, useCallback } from "react"
 import { useTranslations } from "next-intl"
 
-import { ArrowRight, TrendingUp, Zap, ShieldCheck } from "lucide-react"
+import { ArrowRight, TrendingUp, Zap, ShieldCheck, Store } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { EUR_SUFFIX } from "@/lib/i18n/formatting-glyphs"
 
@@ -170,7 +170,7 @@ export function SavePotential() {
   const trustItems = [
     { icon: ShieldCheck, text: t("trust.noPayment") },
     { icon: TrendingUp, text: t("trust.averageSavings") },
-    { icon: Zap, text: t("trust.instantAlerts") },
+    { icon: Store, text: t("trust.allStores") },
   ]
 
   return (

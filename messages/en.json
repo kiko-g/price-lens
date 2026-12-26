@@ -170,7 +170,7 @@
       },
       "login": {
         "title": "Sign in",
-        "description": "Sign in to {brand} to track prices, save favorites, and get alerts on Portuguese supermarket products."
+        "description": "Sign in to {brand} to track prices and save favorites on Portuguese supermarket products."
       },
       "app": {
         "title": "Get the App",
@@ -280,19 +280,6 @@
       "body": "No store products found for this canonical product."
     }
   },
-  "email": {
-    "priceDrop": {
-      "title": "Price drop alert",
-      "greeting": "Hi {name}, a product you're tracking just dropped in price.",
-      "was": "Was",
-      "now": "Now",
-      "youSave": "You save {amount} ({percent}% off)",
-      "viewProduct": "View product",
-      "footerReason": "You received this because you set a price alert on {site}.<br>Manage your alerts in your {profile}.",
-      "profileLink": "profile settings",
-      "subject": "{name} dropped {percent}% in price"
-    }
-  },
   "toasts": {
     "favorites": {
       "added": "Added to favorites",
@@ -315,7 +302,7 @@
   "auth": {
     "loginPrompt": {
       "title": "Save your favorites",
-      "body": "Sign in to monitor prices on the products you care about. We can tell you when it is the best time to buy.",
+      "body": "Sign in to keep the products you care about and compare their prices anytime.",
       "continueWithGoogle": "Continue with Google",
       "noSpam": "No spam, ever.",
       "ariaTitle": "Sign in",
@@ -325,7 +312,7 @@
       "loginTo": "Login to",
       "backupTitle": "Back up your favorites",
       "backupSubtitle": "Your favorites are saved on this device. Connect Google to keep them if you clear your browser, and to see them on other devices.",
-      "subtitle": "Save favorites, get price-drop alerts, and keep your list in sync.",
+      "subtitle": "Save favorites, follow price history, and keep your list in sync.",
       "noSpam": "We'll never use your email for spam",
       "noSpamMicrocopy": "No spam, ever. 😊",
       "smile": "smile",
@@ -337,9 +324,9 @@
           "title": "Save favorites",
           "desc": "Track products you care about."
         },
-        "alerts": {
-          "title": "Price-drop alerts",
-          "desc": "We'll tell you when it's the best time to buy."
+        "history": {
+          "title": "Price history",
+          "desc": "See when a price is really low."
         },
         "sync": {
           "title": "Sync across devices",
@@ -358,7 +345,7 @@
         "timingExample": "Recent dip — worth comparing",
         "volatilityExample": "Often jumps between levels",
         "guidanceTitle": "Stay in touch with your products",
-        "guidanceBody": "Sign in to save favorites, get alerts, and see the same insight on every device — less guessing, more money kept in your pocket.",
+        "guidanceBody": "Sign in to save favorites and see the same insight on every device — less guessing, more money kept in your pocket.",
         "demoNote": "Illustrative example. After sign-in, your products use real price history and stats.",
         "savingsLine": "{amount} in tracked promo savings across the catalog right now.",
         "chartHint": "90 days (example)"
@@ -476,71 +463,7 @@
       "haveAccount": "Already backed up with Google? Sign in"
     }
   },
-  "onboarding": {
-    "welcome": {
-      "title": "Welcome to {brand}",
-      "subtitle": "Track prices across Portuguese supermarkets and never overpay for groceries again. Let's get you set up in 30 seconds.",
-      "cta": "Get started",
-      "skip": "Skip for now"
-    },
-    "features": {
-      "favorites": {
-        "title": "Favorite products",
-        "description": "Track the products you buy regularly and see their price trends over time."
-      },
-      "alerts": {
-        "title": "Price alerts",
-        "description": "Get notified by email when your tracked products drop in price."
-      },
-      "deals": {
-        "title": "Browse deals",
-        "description": "See the biggest price drops and discounts across all stores in one place."
-      }
-    },
-    "stores": {
-      "title": "Where do you shop?",
-      "subtitle": "Select the stores you visit so we can personalize your experience.",
-      "continue": "Continue",
-      "skip": "Skip"
-    },
-    "ready": {
-      "title": "You're all set!",
-      "subtitle": "Start browsing products, favorite the ones you care about, and set price alerts to get notified when they drop.",
-      "start": "Start exploring",
-      "browseDeals": "Browse deals first"
-    }
-  },
   "profile": {
-    "listsTab": {
-      "loadError": "Could not load shopping lists",
-      "tryAgain": "Try again",
-      "newListPlaceholder": "New list name…",
-      "newListDefaultName": "My List",
-      "createButton": "Create",
-      "createdToast": "Created \"{name}\"",
-      "deletedToast": "List deleted",
-      "emptyTitle": "No shopping lists yet",
-      "emptyMessage": "Create a list above and add products from any product page using the \"Add to list\" action.",
-      "checkedRatio": "{checked}/{total} checked",
-      "noItems": "No items yet. Add products from product pages.",
-      "costByStore": "Cost by store"
-    },
-    "savingsTab": {
-      "loadError": "Could not load your stats",
-      "stats": {
-        "savingsLabel": "Est. Savings",
-        "savingsDescription": "from {count, plural, one {# price drop} other {# price drops}}",
-        "favoritesLabel": "Favorites",
-        "favoritesDescription": "products tracked",
-        "alertsLabel": "Alerts",
-        "alertsDescription": "active alerts",
-        "streakLabel": "Streak",
-        "streakValue": "{count, plural, one {# day} other {# days}}",
-        "streakDescription": "checking prices"
-      },
-      "achievementsTitle": "Achievements",
-      "achievementsProgress": "{unlocked} / {total}"
-    },
     "settings": {
       "appearance": {
         "themeHint": "Switch between light and dark mode",
@@ -677,22 +600,19 @@
         "favoritesDescription": "{count, plural, one {# product} other {# products}}",
         "favoritesViewAll": "View all",
         "products": "Products",
-        "productsDescription": "Browse all",
-        "alerts": "Alerts",
-        "alertsActive": "{count} active"
+        "productsDescription": "Browse all"
       },
       "sections": {
         "favorites": "Your Favorites",
         "favoritesEmpty": "No favorites yet. Browse products and tap the heart icon.",
         "recentlyViewed": "Recently Viewed",
         "recentlyViewedEmpty": "Products you view will appear here.",
-        "activeAlerts": "Active Alerts",
         "handpicked": "Handpicked",
         "viewAll": "View all"
       },
       "ctaCard": {
         "title": "Get more from {brand}",
-        "body": "Favorite products, set price alerts, and browse deals to start saving on groceries.",
+        "body": "Favorite products and browse deals to start saving on groceries.",
         "browseDeals": "Browse deals"
       },
       "carousel": {
@@ -869,7 +789,7 @@
       "trust": {
         "noPayment": "No payment required",
         "averageSavings": "Average 20% savings",
-        "instantAlerts": "Instant price alerts"
+        "allStores": "Major supermarkets in one place"
       },
       "fineprint": "Assumes average product price of €{price}, ~{chance}% of products go on sale each month, and an average discount of {rate}%.",
       "disclaimer": "Actual savings depend on regular shopping habits."
@@ -951,17 +871,6 @@
       "addToTrackDesktop": "<strong>Add to favorites</strong> to enable regular price tracking.",
       "addToTrackMobileTitle": "Favorites",
       "addToTrackMobile": "<strong>Favorites</strong>: add this product to bump how often we check it."
-    },
-    "alertButton": {
-      "removed": "Alert removed",
-      "set": "Alert set for {name}",
-      "setDescription": "We'll notify you when the price drops.",
-      "ariaRemove": "Remove price alert",
-      "ariaSet": "Set price alert",
-      "labelOn": "Alert on",
-      "labelOff": "Alert me",
-      "tooltipRemove": "Remove price alert",
-      "tooltipSet": "Get notified when the price drops"
     },
     "favoriteButton": {
       "signInTitle": "Sign in to save favorites",
@@ -1511,8 +1420,8 @@
       "githubProfile": "GitHub profile"
     },
     "welcomeToast": {
-      "title": "Welcome back!",
-      "description": "You're signed in. Happy saving!"
+      "title": "You're all set",
+      "description": "Signed in. Your favorites are saved to your account."
     },
     "pwa": {
       "installTitle": "Install {brand}",

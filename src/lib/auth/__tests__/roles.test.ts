@@ -134,7 +134,6 @@ describe("evaluateReviewerRequest — denied (fail closed)", () => {
     ["POST", "/api/admin/trade-items"],
     ["DELETE", "/api/admin/prices/duplicates"],
     ["POST", "/api/admin/scrapers/test"],
-    ["POST", "/api/admin/alerts/price-drops"],
     ["post", "/api/admin/brand"],
   ])("%s %s → denied", (method, path) => {
     expect(evaluateReviewerRequest(method, path, params()).allowed).toBe(false)

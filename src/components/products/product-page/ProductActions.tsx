@@ -18,7 +18,6 @@ import { DrawerSheet } from "@/components/ui/combo/drawer-sheet"
 import { ResponsiveActionsMenu, ResponsiveActionsMenuItem } from "@/components/ui/combo/responsive-actions-menu"
 import { LoadingIcon } from "@/components/icons/LoadingIcon"
 import { FavoriteButton } from "@/components/products/product-page/FavoriteButton"
-import { AlertButton } from "@/components/products/product-page/AlertButton"
 
 import { useMediaQuery } from "@/hooks/useMediaQuery"
 import { EllipsisVerticalIcon, RefreshCcwIcon, MicroscopeIcon, CircleIcon, InfoIcon } from "lucide-react"
@@ -42,7 +41,6 @@ export function ProductActions({ sp }: ProductActionsProps) {
     <div className={cn("flex flex-wrap items-center gap-3 md:gap-2", compactActions && "w-full justify-between")}>
       <div className="flex items-center gap-3">
         <FavoriteButton storeProduct={sp} compact={compactActions} />
-        <AlertButton storeProductId={sp.id} productName={sp.name} variant={compactActions ? "icon" : "default"} />
         <ShareButton sp={sp} compact={compactActions} />
       </div>
       <div className="flex items-center gap-3">

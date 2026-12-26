@@ -35,7 +35,7 @@ export default function BrandControlCenterPage() {
         <h1 className="text-xl font-semibold tracking-tight">Brand Control Center</h1>
         <p className="text-muted-foreground max-w-2xl text-sm">
           Manage the product name, brand copy and logo. Save changes to apply them to the header, metadata, PWA
-          manifest, footer, onboarding, emails and OG images — no code change required.
+          manifest, footer, emails and OG images — no code change required.
         </p>
       </header>
 

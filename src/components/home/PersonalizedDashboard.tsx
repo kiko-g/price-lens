@@ -2,15 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import Image from "next/image"
-import { useLocale, useTranslations } from "next-intl"
+import { useTranslations } from "next-intl"
 import { useUser } from "@/hooks/useUser"
 import { useRecentlyViewed, type RecentlyViewedItem } from "@/hooks/useRecentlyViewed"
-import { useUserAlerts } from "@/hooks/useUserAlerts"
 import { useUserFavoritesSummary } from "@/hooks/useUserFavoritesSummary"
 import { cn } from "@/lib/utils"
-import { isLocale, type Locale } from "@/i18n/config"
-import { formatPrice } from "@/lib/i18n/format"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
@@ -18,22 +14,17 @@ import { MiniProductCard, type FavoriteItem } from "@/components/products/MiniPr
 import { HomeSearchBar } from "@/components/home/HomeSearchBar"
 import { MiniProductCardSkeleton } from "@/components/products/MiniProductCardSkeleton"
 
-import { BellIcon, HeartIcon, ClockIcon, ArrowRightIcon, TagIcon, PackageIcon, SparklesIcon } from "lucide-react"
+import { HeartIcon, ClockIcon, ArrowRightIcon, TagIcon, PackageIcon, SparklesIcon } from "lucide-react"
 import type { ReactNode } from "react"
 
 export function PersonalizedDashboard({ children }: { children: ReactNode }) {
   const { user, profile } = useUser()
   const { items: recentlyViewed } = useRecentlyViewed()
-  const { data: alertsData, isLoading: alertsLoading } = useUserAlerts()
-  const { data: favoritesData, isLoading: favoritesLoading } = useUserFavoritesSummary(24)
+  const { data: favoritesData, isLoading } = useUserFavoritesSummary(24)
   const t = useTranslations("home.personalizedDashboard")
-  const localeRaw = useLocale()
-  const locale: Locale = isLocale(localeRaw) ? localeRaw : "pt"
 
   const favorites = favoritesData?.items ?? []
   const favoritesTotal = favoritesData?.totalCount ?? null
-  const alerts = (alertsData ?? []).slice(0, 4)
-  const isLoading = alertsLoading || favoritesLoading
 
   const firstName =
     profile?.full_name?.split(" ")[0] || user?.user_metadata?.full_name?.split(" ")[0] || t("fallbackName")
@@ -53,7 +44,7 @@ export function PersonalizedDashboard({ children }: { children: ReactNode }) {
       </div>
 
       {/* Quick action cards */}
-      <div className="mb-6 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-2.5 lg:grid-cols-3 [&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-span-1">
         <QuickActionCard
           href="/deals"
           icon={TagIcon}
@@ -76,12 +67,6 @@ export function PersonalizedDashboard({ children }: { children: ReactNode }) {
           label={t("quickActions.products")}
           description={t("quickActions.productsDescription")}
         />
-        <QuickActionCard
-          href="/profile?tab=alerts"
-          icon={BellIcon}
-          label={t("quickActions.alerts")}
-          description={t("quickActions.alertsActive", { count: alerts.length })}
-        />
       </div>
 
       {children}
@@ -94,7 +79,7 @@ export function PersonalizedDashboard({ children }: { children: ReactNode }) {
           href="/favorites"
           isEmpty={favorites.length === 0}
           emptyMessage={t("sections.favoritesEmpty")}
-          isLoading={favoritesLoading}
+          isLoading={isLoading}
         >
           <MiniProductCarousel products={favorites} desktopLimit={12} />
         </DashboardSection>
@@ -110,52 +95,6 @@ export function PersonalizedDashboard({ children }: { children: ReactNode }) {
           <MiniProductCarousel products={recentlyViewed.slice(0, 24)} desktopLimit={6} />
         </DashboardSection>
       </div>
-
-      {/* Active alerts */}
-      {alerts.length > 0 && (
-        <div className="mt-6">
-          <DashboardSection
-            title={t("sections.activeAlerts")}
-            icon={BellIcon}
-            href="/profile?tab=alerts"
-            isEmpty={false}
-            isLoading={alertsLoading}
-          >
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              {alerts.map((alert) => {
-                const product = alert.store_products
-                if (!product) return null
-                return (
-                  <Link
-                    key={alert.id}
-                    href={`/products/${product.id}`}
-                    className="border-border hover:bg-accent flex items-center gap-2 rounded-lg border p-2.5 transition-colors"
-                  >
-                    <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-md border bg-white">
-                      {product.image ? (
-                        <Image
-                          src={product.image}
-                          alt=""
-                          fill
-                          className="object-contain p-0.5"
-                          sizes="32px"
-                          unoptimized
-                        />
-                      ) : (
-                        <div className="bg-muted/40 flex h-full w-full items-center justify-center">
-                          <BellIcon className="text-muted-foreground size-3.5" />
-                        </div>
-                      )}
-                    </div>
-                    <span className="min-w-0 flex-1 truncate text-xs font-medium">{product.name}</span>
-                    <span className="text-xs font-semibold tabular-nums">{formatPrice(product.price, locale)}</span>
-                  </Link>
-                )
-              })}
-            </div>
-          </DashboardSection>
-        </div>
-      )}
 
       {/* CTA for new users with few favorites */}
       {!isLoading && favorites.length < 3 && (
