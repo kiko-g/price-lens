@@ -63,20 +63,19 @@ describe("updateSession role enforcement", () => {
       state.role = "user"
     })
 
-    it("is sent to /login from /profile and /admin", async () => {
-      for (const path of ["/profile", "/admin/analytics"]) {
-        const res = await updateSession(request(path))
-        expect(res.status).toBe(307)
-        expect(new URL(res.headers.get("location")!).pathname).toBe("/login")
-      }
+    it("is sent to /login from /admin", async () => {
+      const res = await updateSession(request("/admin/analytics"))
+      expect(res.status).toBe(307)
+      expect(new URL(res.headers.get("location")!).pathname).toBe("/login")
     })
 
     it("401s /api/admin", async () => {
       expect((await updateSession(request("/api/admin/analytics"))).status).toBe(401)
     })
 
-    it("can use favourites", async () => {
+    it("can use favourites and settings", async () => {
       expect((await updateSession(request("/favorites"))).status).toBe(200)
+      expect((await updateSession(request("/profile"))).status).toBe(200)
       expect((await updateSession(request("/api/favorites", "POST"))).status).toBe(200)
     })
   })

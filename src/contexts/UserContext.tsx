@@ -9,7 +9,7 @@ import { canAccessAdmin, canMutateAdmin, isReviewer } from "@/lib/auth/roles"
 import { getTurnstileToken } from "@/lib/auth/turnstile"
 
 // Query keys for react-query
-const PROFILE_QUERY_KEY = ["profile"] as const
+export const PROFILE_QUERY_KEY = ["profile"] as const
 
 interface AuthState {
   user: User | null

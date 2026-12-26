@@ -1,5 +1,5 @@
 import { StaticImageData } from "next/image"
-import type { Database } from "@/types/supabase"
+import type { Database, Tables } from "@/types/supabase"
 
 export interface BasketProduct {
   name_en: string
@@ -162,13 +162,10 @@ export interface UserFavorite {
 
 export type UserRole = Database["public"]["Enums"]["user_role"]
 
-export type Profile = {
-  id: string
-  full_name: string | null
-  avatar_url: string | null
-  role: UserRole
-  updated_at: string | null
-}
+export type Profile = Pick<
+  Tables<"profiles">,
+  "id" | "full_name" | "avatar_url" | "role" | "updated_at" | "preferred_origin_ids"
+>
 
 // ============================================================================
 // Canonical Categories - Category Normalization System

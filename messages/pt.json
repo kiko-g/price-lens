@@ -165,8 +165,8 @@
         "description": "Consulta a política de privacidade do {brand} para saberes como tratamos os teus dados."
       },
       "profile": {
-        "title": "Perfil",
-        "description": "Gere a tua conta {brand} e as tuas preferências."
+        "title": "Definições",
+        "description": "As tuas lojas, cópia de segurança e preferências no {brand}."
       },
       "login": {
         "title": "Entrar",
@@ -511,38 +511,6 @@
     }
   },
   "profile": {
-    "page": {
-      "loginRedirect": "A redirecionar para o login…"
-    },
-    "tabs": {
-      "favorites": "Favoritos",
-      "lists": "Listas",
-      "alerts": "Alertas",
-      "savings": "Poupança",
-      "settings": "Definições"
-    },
-    "sidebar": {
-      "fallbackName": "Utilizador",
-      "favoritesLabel": "Favoritos",
-      "statZero": "0",
-      "listsLabel": "Listas",
-      "alertsLabel": "Alertas",
-      "memberSince": "Membro desde <strong>{date}</strong>",
-      "favoritesShort": "{count, plural, one {# favorito} other {# favoritos}}",
-      "favoritesAndMember": "<strong>{count}</strong> · Membro desde <strong>{date}</strong>",
-      "browseProducts": "Explorar produtos",
-      "myFavorites": "Os meus favoritos"
-    },
-    "favoritesTab": {
-      "errorTitle": "Não foi possível carregar os favoritos",
-      "errorMessage": "Ocorreu um erro. Tenta atualizar a página.",
-      "emptyTitle": "Ainda sem favoritos",
-      "emptyMessage": "Começa a adicionar produtos aos teus favoritos para os veres aqui.",
-      "findProducts": "Encontrar produtos",
-      "recent": "Os teus favoritos mais recentes (<strong>{count}</strong> no total)",
-      "viewAll": "Ver todos",
-      "seeAll": "Ver todos os {count} favoritos"
-    },
     "listsTab": {
       "loadError": "Não foi possível carregar as listas",
       "tryAgain": "Tentar novamente",
@@ -556,12 +524,6 @@
       "checkedRatio": "{checked}/{total} marcados",
       "noItems": "Sem itens. Adiciona produtos a partir das páginas de produto.",
       "costByStore": "Custo por loja"
-    },
-    "alertsTab": {
-      "emptyTitle": "Ainda sem alertas de preço",
-      "emptyMessage": "Cria alertas nos produtos que queres acompanhar. Avisamos por email quando os preços descem. Visita uma página de produto e toca no ícone do sino para começar.",
-      "summary": "{count, plural, one {Tens # alerta ativo.} other {Tens # alertas ativos.}} Avisamos por email quando estes produtos descerem de preço.",
-      "anyDrop": "Qualquer descida"
     },
     "savingsTab": {
       "loadError": "Não foi possível carregar as estatísticas",
@@ -584,6 +546,12 @@
         "themeHint": "Alterna entre modo claro e escuro",
         "languageHint": "Define o idioma da app"
       },
+      "stores": {
+        "title": "Os teus supermercados",
+        "hint": "Escolhe as lojas onde compras. Deixa todas desligadas para ver todas as lojas.",
+        "saveFailed": "Não foi possível guardar as tuas lojas. Tenta novamente.",
+        "signInRequired": "Inicia sessão com a Google para guardar as tuas lojas."
+      },
       "contact": {
         "title": "Contacto e feedback",
         "links": {
@@ -602,17 +570,25 @@
         }
       },
       "account": {
-        "signOutTitle": "Terminar sessão",
-        "signOutHint": "Termina a sessão da tua conta {brand} neste dispositivo"
+        "signOutHint": "Termina a sessão da tua conta {brand} neste dispositivo",
+        "backupTitle": "Faz uma cópia dos teus favoritos",
+        "backupBody": "Os teus favoritos estão guardados neste dispositivo. Liga a Google para não os perderes se limpares o navegador e para os veres noutros dispositivos.",
+        "continueWithGoogle": "Continuar com Google",
+        "existingAccountHint": "Já fizeste cópia antes? O mesmo botão volta a iniciar a sessão e traz os favoritos deste dispositivo.",
+        "roles": {
+          "admin": "Admin",
+          "reviewer": "Revisor"
+        }
       },
       "danger": {
-        "title": "Zona de perigo",
-        "body": "Elimina permanentemente a tua conta e todos os dados associados. Esta ação não pode ser revertida.",
-        "confirm": "Tens a certeza que queres eliminar a conta? Esta ação não pode ser revertida.",
-        "error": "Não foi possível eliminar a conta. Tenta novamente.",
+        "title": "Apagar os meus dados",
+        "body": "Apaga permanentemente os teus favoritos, lojas e, se fizeste cópia com a Google, a tua conta. Esta ação não pode ser revertida.",
+        "confirm": "Apagar todos os teus dados? Esta ação não pode ser revertida.",
+        "error": "Não foi possível apagar os teus dados. Tenta novamente.",
         "deleting": "A eliminar…",
-        "deleteAction": "Eliminar conta"
-      }
+        "deleteAction": "Apagar os meus dados"
+      },
+      "title": "Definições"
     }
   },
   "home": {
@@ -1524,7 +1500,7 @@
       "privacy": "Privacidade"
     },
     "userMenu": {
-      "profile": "Perfil",
+      "profile": "Definições",
       "favorites": "Favoritos",
       "preferences": "Preferências",
       "themeLight": "Tema claro",
@@ -1597,7 +1573,7 @@
     "about": "Sobre",
     "getTheApp": "Obter a App",
     "admin": "Admin",
-    "profile": "Perfil"
+    "profile": "Definições"
   },
   "legal": {
     "terms": {

@@ -56,9 +56,9 @@ export async function updateSession(request: NextRequest) {
   }
 
   // Define protected routes that require authentication
-  const protectedRoutes = ["/profile", "/admin", "/api/admin"]
+  const protectedRoutes = ["/admin", "/api/admin"]
 
-  // Anonymous users (no identity yet) are treated as signed out on protected routes.
+  // Anonymous users (no identity yet) are treated as signed out on admin routes.
   const hasIdentity = Boolean(user && !user.is_anonymous)
   if (!hasIdentity && protectedRoutes.some((path) => pathname.startsWith(path))) {
     // For API routes, return 401 Unauthorized

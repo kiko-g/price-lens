@@ -4,7 +4,6 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { cn } from "@/lib/utils"
-import { useUser } from "@/hooks/useUser"
 import { bottomTabs, isNavHrefActive } from "@/lib/navigation/model"
 
 import { GlyphScan, GlyphSearch } from "@/components/icons/lince-glyphs"
@@ -16,7 +15,6 @@ const CAPSULE =
 
 export function BottomNav() {
   const pathname = usePathname()
-  const { user, isAnonymous } = useUser()
   const tNav = useTranslations("nav")
   const tBottom = useTranslations("layout.bottomNav")
   const tHeader = useTranslations("layout.header")
@@ -26,12 +24,11 @@ export function BottomNav() {
       <div className={cn(CAPSULE, "min-w-0 flex-1")}>
         {bottomTabs.map((item) => {
           const isActive = isNavHrefActive(item.href, pathname)
-          const resolvedHref = item.href === "/profile" && (!user || isAnonymous) ? "/login" : item.href
           const label = tNav(item.key)
           return (
             <Link
               key={item.key}
-              href={resolvedHref}
+              href={item.href}
               aria-label={label}
               aria-current={isActive ? "page" : undefined}
               className={cn(

@@ -79,6 +79,7 @@ export const SIDE_EFFECT_ADMIN_GETS: readonly string[] = [
   "/api/admin/price-stats-worker",
   "/api/admin/scrape/ai-priority",
   "/api/admin/scrape-runs/retention-worker",
+  "/api/admin/anonymous-users/cleanup-worker",
 ]
 
 /**

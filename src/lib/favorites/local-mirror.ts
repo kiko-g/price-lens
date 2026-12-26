@@ -112,6 +112,11 @@ export function markPendingMerge(): void {
   writeKey(PENDING_MERGE_KEY, "1")
 }
 
+/** Call right before starting Google sign-in from this device. */
+export function markPendingMergeIfFavorites(): void {
+  if (readFavoritesMirror().ids.length > 0) markPendingMerge()
+}
+
 export function consumePendingMerge(): boolean {
   const pending = storage()?.getItem(PENDING_MERGE_KEY) === "1"
   if (pending) writeKey(PENDING_MERGE_KEY, null)

@@ -316,7 +316,7 @@ function UserDropup() {
         <DropdownMenuItem asChild>
           <Link href="/profile" className="flex items-center gap-2">
             <UserIcon className="size-4" />
-            <span>Profile</span>
+            <span>Settings</span>
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>

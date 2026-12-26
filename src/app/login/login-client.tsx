@@ -5,7 +5,7 @@ import { redirect, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { signInWithGoogle } from "./actions"
 import { useUser } from "@/hooks/useUser"
-import { markPendingMerge, readFavoritesMirror } from "@/lib/favorites/local-mirror"
+import { markPendingMergeIfFavorites } from "@/lib/favorites/local-mirror"
 import { useBrand } from "@/contexts/BrandContext"
 import { LinceMark } from "@/components/icons/LinceMark"
 import { Button } from "@/components/ui/button"
@@ -99,10 +99,6 @@ export function LoginClient({ stats }: { stats: HomeStats }) {
     redirect(nextParam || "/profile")
   }
 
-  const markFavoritesForMerge = () => {
-    if (readFavoritesMirror().ids.length > 0) markPendingMerge()
-  }
-
   const resolveErrorMessage = (): string | null => {
     if (!errorParam) return null
     if (errorParam === "origin-missing") return t("errors.origin-missing")
@@ -162,7 +158,7 @@ export function LoginClient({ stats }: { stats: HomeStats }) {
               </div>
             )}
 
-            <form action={signInWithGoogle} onSubmit={markFavoritesForMerge} className="w-full">
+            <form action={signInWithGoogle} onSubmit={markPendingMergeIfFavorites} className="w-full">
               {nextParam && <input type="hidden" name="next" value={nextParam} />}
               <Button type="submit" variant="marketing-default" className="w-full" size="lg">
                 <GoogleIcon />
