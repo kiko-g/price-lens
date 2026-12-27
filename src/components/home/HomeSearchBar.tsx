@@ -24,7 +24,7 @@ export function HomeSearchBar({ totalProducts = 0 }: { totalProducts?: number })
         <SearchContainer registerKeyboardShortcut={false}>
           <button
             type="button"
-            className="bg-background hover:border-primary/60 focus-visible:outline-primary relative flex w-full cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-3.5 transition-colors max-[420px]:py-3 md:gap-3 md:px-4 md:py-3.5"
+            className="bg-card hover:border-primary/60 focus-visible:outline-primary relative flex w-full cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-3.5 transition-colors max-[420px]:py-3 md:gap-3 md:px-4 md:py-3.5"
           >
             <SearchIcon className="text-muted-foreground size-5 shrink-0" />
             <span className="text-muted-foreground flex-1 text-left text-sm">{placeholder}</span>

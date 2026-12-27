@@ -8,11 +8,11 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* Base: warm paper at the light end, pre-navy at the dark end (Lince HUD). */
-  --base-50: oklch(0.985 0.004 80);
-  --base-100: oklch(0.965 0.007 78);
-  --base-200: oklch(0.93 0.009 75);
-  --base-300: oklch(0.87 0.011 72);
+  /* Cool slate surfaces keep the orange brand accents crisp in the light theme. */
+  --base-50: oklch(0.995 0.002 260);
+  --base-100: oklch(0.97 0.008 258);
+  --base-200: oklch(0.94 0.012 258);
+  --base-300: oklch(0.88 0.017 258);
   --base-400: oklch(0.7 0.014 260);
   --base-500: oklch(0.55 0.02 262);
   --base-600: oklch(0.45 0.024 262);
@@ -112,7 +112,7 @@
   --chart-4: oklch(0.7495 0.1664 156.1);
   --chart-5: oklch(0.5439 0.238 311);
 
-  --radius: 0.5rem;
+  --radius: 0.75rem;
   --sidebar: var(--base-100);
   --sidebar-foreground: oklch(0.2 0.02 262);
   --sidebar-primary: var(--primary-600);
@@ -290,14 +290,14 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-xs: 0.2rem;
-  --radius-sm: 0.3rem;
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.375rem;
   --radius-md: var(--radius);
-  --radius-lg: 0.65rem;
-  --radius-xl: 0.85rem;
-  --radius-2xl: 1rem;
-  --radius-3xl: 1.25rem;
-  --radius-4xl: 1.5rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.5rem;
+  --radius-4xl: 1.75rem;
 
   --animate-shimmer-slide: shimmer-slide var(--speed) ease-in-out infinite alternate;
   --animate-skeleton-shimmer: skeleton-shimmer 1500ms ease-in-out infinite;

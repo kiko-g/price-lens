@@ -90,7 +90,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
         "flex h-9 shrink-0 items-center rounded-full border px-3.5 text-sm font-medium whitespace-nowrap transition-colors",
         active
           ? "border-primary bg-primary text-primary-foreground"
-          : "bg-background text-muted-foreground hover:bg-accent hover:text-foreground border-border",
+          : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground border-border",
       )}
     >
       {children}
