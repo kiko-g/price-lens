@@ -5,91 +5,23 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useSearchParams, usePathname, useRouter } from "next/navigation"
 import { useTranslations } from "next-intl"
 import type { StoreProductWithMeta } from "@/lib/queries/store-products/types"
-import { SupermarketChain, STORE_NAMES } from "@/types/business"
+import type { DealSort } from "@/lib/business/deals"
 
 import { StoreProductCard } from "@/components/products/StoreProductCard"
 import { ProductGridWrapper } from "@/components/products/ProductGridWrapper"
-import { SupermarketChainBadge } from "@/components/products/SupermarketChainBadge"
 import { ProductBatchMilestone } from "@/components/products/store-products-showcase/ProductBatchMilestone"
 import { BottomPagination, PaginationControls } from "@/components/products/store-products-showcase/PaginationControls"
-import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerTrigger,
-} from "@/components/ui/drawer"
-import { cn } from "@/lib/utils"
+import { DealsFilterBar } from "@/components/deals/DealsFilterBar"
+import { DealsStoreFilter } from "@/components/deals/DealsStoreFilter"
+import { buildDealsHref, parseDealsSearchParams, type DealsUrlUpdates } from "@/components/deals/deals-url"
 import { useMediaQuery } from "@/hooks/useMediaQuery"
-import { fetchDeals, useDeals } from "@/hooks/useDeals"
+import { fetchDeals, useDealCategories, useDeals, type DealsQueryParams } from "@/hooks/useDeals"
 import { DEFAULT_DEALS_PAGE_LIMIT } from "@/lib/queries/deals-constants"
 
-import { ChevronDownIcon, Loader2Icon, StoreIcon } from "lucide-react"
+import { Loader2Icon, StoreIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 const LIMIT = DEFAULT_DEALS_PAGE_LIMIT
-
-/** Uniform height; width is `w-40` on desktop row, `w-full` in the mobile drawer. */
-const STORE_CHIP_BASE =
-  "inline-flex h-11 items-center gap-2.5 rounded-lg border px-3 text-left text-sm font-medium transition-colors"
-
-const STORE_CHAIN_IDS = [SupermarketChain.Continente, SupermarketChain.Auchan, SupermarketChain.PingoDoce] as const
-
-type StoreFilter = { id: "all" } | { id: string; originId: SupermarketChain; label: string }
-
-const storeFilters: ReadonlyArray<StoreFilter> = [
-  { id: "all" },
-  {
-    id: String(SupermarketChain.Continente),
-    label: STORE_NAMES[SupermarketChain.Continente],
-    originId: SupermarketChain.Continente,
-  },
-  {
-    id: String(SupermarketChain.Auchan),
-    label: STORE_NAMES[SupermarketChain.Auchan],
-    originId: SupermarketChain.Auchan,
-  },
-  {
-    id: String(SupermarketChain.PingoDoce),
-    label: STORE_NAMES[SupermarketChain.PingoDoce],
-    originId: SupermarketChain.PingoDoce,
-  },
-]
-
-function parseOriginFromSearchParams(searchParams: URLSearchParams): number | undefined {
-  const raw = searchParams.get("origin")?.trim()
-  if (!raw) return undefined
-  const n = parseInt(raw.split(",")[0] ?? "", 10)
-  if (isNaN(n)) return undefined
-  return STORE_CHAIN_IDS.includes(n as (typeof STORE_CHAIN_IDS)[number]) ? n : undefined
-}
-
-function parsePageFromSearchParams(searchParams: URLSearchParams): number {
-  const raw = searchParams.get("page")
-  const n = raw ? parseInt(raw, 10) : 1
-  return isNaN(n) || n < 1 ? 1 : n
-}
-
-function applyDealsUrlUpdates(
-  pathname: string,
-  current: URLSearchParams,
-  updates: { page?: number; origin?: number | null },
-): string {
-  const p = new URLSearchParams(current.toString())
-  if (updates.page !== undefined) {
-    if (updates.page <= 1) p.delete("page")
-    else p.set("page", String(updates.page))
-  }
-  if (updates.origin !== undefined) {
-    if (updates.origin == null) p.delete("origin")
-    else p.set("origin", String(updates.origin))
-  }
-  const qs = p.toString()
-  return qs ? `${pathname}?${qs}` : pathname
-}
 
 export function DealsShowcase() {
   const t = useTranslations("deals")
@@ -99,19 +31,15 @@ export function DealsShowcase() {
   const router = useRouter()
   const isDesktop = useMediaQuery("(min-width: 1024px)")
 
-  const urlPage = useMemo(() => parsePageFromSearchParams(searchParams), [searchParams])
-  const originId = useMemo(() => parseOriginFromSearchParams(searchParams), [searchParams])
+  const urlState = useMemo(() => parseDealsSearchParams(searchParams), [searchParams])
+  const { origin: originId, category: categoryId, minDiscount, sort } = urlState
+  // Mobile always starts at page 1 and appends pages with infinite scroll.
+  const currentPage = isDesktop ? urlState.page : 1
+  const filters = useMemo(
+    () => ({ limit: LIMIT, origin: originId, category: categoryId, minDiscount, sort }),
+    [originId, categoryId, minDiscount, sort],
+  ) satisfies Omit<DealsQueryParams, "page">
 
-  const selectedStoreId = originId != null ? String(originId) : "all"
-  const selectedStoreLabel = useMemo(() => {
-    if (selectedStoreId === "all") return t("filters.allStores")
-    const n = parseInt(selectedStoreId, 10)
-    return !isNaN(n) && STORE_NAMES[n] ? STORE_NAMES[n] : t("filters.allStores")
-  }, [selectedStoreId, t])
-
-  const [storeDrawerOpen, setStoreDrawerOpen] = useState(false)
-
-  const queryPage = isDesktop ? urlPage : 1
   const {
     data: products,
     pagination,
@@ -119,11 +47,8 @@ export function DealsShowcase() {
     isFetching,
     isError,
     refetch,
-  } = useDeals({
-    page: queryPage,
-    limit: LIMIT,
-    origin: originId,
-  })
+  } = useDeals({ ...filters, page: currentPage })
+  const { data: categories = [] } = useDealCategories({ origin: originId, minDiscount })
 
   const [mobileExtraProducts, setMobileExtraProducts] = useState<StoreProductWithMeta[]>([])
   useSaveCatalogPage(products)
@@ -136,7 +61,7 @@ export function DealsShowcase() {
   const [showLoadingMoreUi, setShowLoadingMoreUi] = useState(false)
   const sentinelRef = useRef<HTMLDivElement>(null)
 
-  const filterIdentity = useMemo(() => JSON.stringify({ origin: originId ?? "all" }), [originId])
+  const filterIdentity = useMemo(() => JSON.stringify(filters), [filters])
   useEffect(() => () => pageRequest.current?.abort(), [filterIdentity])
 
   const prevFilterIdentity = useRef(filterIdentity)
@@ -175,7 +100,7 @@ export function DealsShowcase() {
     const nextPage = mobilePage + 1
     setIsLoadingMore(true)
     try {
-      const result = await fetchDeals({ page: nextPage, limit: LIMIT, origin: originId }, controller.signal)
+      const result = await fetchDeals({ ...filters, page: nextPage }, controller.signal)
       if (controller.signal.aborted) return
       setMobileExtraProducts((prev) => [...prev, ...result.data])
       rememberCatalogPage(result.data)
@@ -190,7 +115,7 @@ export function DealsShowcase() {
       pageRequest.current = null
       setIsLoadingMore(false)
     }
-  }, [mobileHasMore, mobilePage, originId])
+  }, [mobileHasMore, mobilePage, filters])
 
   useEffect(() => {
     if (isDesktop || !mobileHasMore || pageFailed || isFetching) return
@@ -209,9 +134,8 @@ export function DealsShowcase() {
   }, [isDesktop, mobileHasMore, pageFailed, isFetching, isLoadingMore, isLoading, handleLoadMore])
 
   const navigateUrl = useCallback(
-    (updates: { page?: number; origin?: number | null }) => {
-      const href = applyDealsUrlUpdates(pathname, searchParams, updates)
-      router.replace(href, { scroll: false })
+    (updates: DealsUrlUpdates) => {
+      router.replace(buildDealsHref(pathname, searchParams, updates), { scroll: false })
     },
     [pathname, router, searchParams],
   )
@@ -221,50 +145,9 @@ export function DealsShowcase() {
     window.scrollTo({ top: 0, behavior: "smooth" })
   }
 
-  const handleStoreSelect = (storeId: string) => {
-    if (storeId === "all") {
-      navigateUrl({ page: 1, origin: null })
-    } else {
-      const n = parseInt(storeId, 10)
-      navigateUrl({ page: 1, origin: isNaN(n) ? null : n })
-    }
-    setStoreDrawerOpen(false)
-  }
+  const hasFilters = originId != null || categoryId != null || minDiscount != null
+  const clearFilters = () => navigateUrl({ origin: null, category: null, minDiscount: null })
 
-  const renderStoreChip = (filter: StoreFilter, opts?: { fullWidth?: boolean }) => {
-    const label = "label" in filter ? filter.label : t("filters.allStores")
-    const active = selectedStoreId === filter.id
-    const isChain = "originId" in filter
-    return (
-      <button
-        key={filter.id}
-        type="button"
-        aria-label={label}
-        aria-pressed={active}
-        onClick={() => handleStoreSelect(filter.id)}
-        className={cn(
-          STORE_CHIP_BASE,
-          opts?.fullWidth ? "w-full" : "w-40 shrink-0",
-          active
-            ? "border-primary bg-primary/10 text-foreground ring-primary/25 shadow-sm ring-1"
-            : "border-border bg-muted/20 text-muted-foreground hover:bg-muted/40 hover:text-foreground",
-          isChain && "pl-2.5",
-        )}
-      >
-        {isChain ? (
-          <SupermarketChainBadge
-            originId={filter.originId}
-            variant="logo"
-            className="h-6! w-auto! max-w-[108px]! rounded-sm"
-          />
-        ) : (
-          <span className="min-w-0 flex-1 truncate leading-tight">{label}</span>
-        )}
-      </button>
-    )
-  }
-
-  const currentPage = urlPage
   const totalPages = pagination?.totalPages ?? null
   const hasNextPage = pagination?.hasNextPage ?? false
   const hasResults = displayProducts.length > 0
@@ -281,51 +164,17 @@ export function DealsShowcase() {
         <p className="text-muted-foreground text-sm lg:text-base">{t("page.subtitle")}</p>
       </div>
 
-      {/* Desktop: uniform store chips */}
-      <div className="mb-5 hidden flex-wrap gap-2 lg:flex">{storeFilters.map((f) => renderStoreChip(f))}</div>
-
-      {/* Mobile: drawer */}
-      <div className="mb-5 lg:hidden">
-        <Drawer open={storeDrawerOpen} onOpenChange={setStoreDrawerOpen}>
-          <DrawerTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              className="h-11 w-full justify-between gap-3 rounded-lg px-3 font-medium"
-              aria-label={t("filters.mobileTriggerHint")}
-            >
-              <span className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
-                {originId != null ? (
-                  <span className="flex size-8 shrink-0 items-center justify-center [&_img]:object-contain">
-                    <SupermarketChainBadge originId={originId} variant="logoSmall" />
-                  </span>
-                ) : (
-                  <span className="bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-md">
-                    <StoreIcon className="size-4" aria-hidden />
-                  </span>
-                )}
-                <span className="truncate">{selectedStoreLabel}</span>
-              </span>
-              <ChevronDownIcon className="text-muted-foreground size-4 shrink-0 opacity-70" aria-hidden />
-            </Button>
-          </DrawerTrigger>
-          <DrawerContent>
-            <DrawerHeader className="text-left">
-              <DrawerTitle>{t("filters.drawerTitle")}</DrawerTitle>
-              <DrawerDescription>{t("filters.drawerDescription")}</DrawerDescription>
-            </DrawerHeader>
-            <div className="flex max-h-[min(60vh,28rem)] flex-col gap-2 overflow-y-auto px-4 pb-2">
-              {storeFilters.map((f) => renderStoreChip(f, { fullWidth: true }))}
-            </div>
-            <DrawerFooter className="pt-2">
-              <DrawerClose asChild>
-                <Button type="button" variant="secondary" className="w-full">
-                  {t("filters.drawerClose")}
-                </Button>
-              </DrawerClose>
-            </DrawerFooter>
-          </DrawerContent>
-        </Drawer>
+      <div className="mb-5 flex flex-col gap-3">
+        <DealsStoreFilter originId={originId} onSelect={(origin) => navigateUrl({ origin })} />
+        <DealsFilterBar
+          categories={categories}
+          categoryId={categoryId}
+          minDiscount={minDiscount}
+          sort={sort}
+          onCategoryChange={(category) => navigateUrl({ category })}
+          onMinDiscountChange={(min) => navigateUrl({ minDiscount: min })}
+          onSortChange={(next: DealSort) => navigateUrl({ sort: next })}
+        />
       </div>
 
       {isError && (
@@ -343,7 +192,7 @@ export function DealsShowcase() {
           <span>{t("states.loading")}</span>
         </div>
       ) : !isError && displayProducts.length === 0 ? (
-        <EmptyDeals />
+        <EmptyDeals onClearFilters={hasFilters ? clearFilters : undefined} />
       ) : hasResults ? (
         <>
           <div className="text-muted-foreground mb-4 hidden w-full items-center justify-between text-sm lg:flex">
@@ -424,12 +273,17 @@ export function DealsShowcase() {
   )
 }
 
-function EmptyDeals() {
-  const t = useTranslations("deals.empty")
+function EmptyDeals({ onClearFilters }: { onClearFilters?: () => void }) {
+  const t = useTranslations("deals")
   return (
-    <div className="flex flex-col items-center justify-center py-20 text-center">
-      <StoreIcon className="text-muted-foreground mb-4 size-12 opacity-40" aria-hidden />
-      <p className="text-muted-foreground max-w-md text-sm text-pretty">{t("all")}</p>
+    <div className="flex flex-col items-center justify-center gap-4 py-20 text-center">
+      <StoreIcon className="text-muted-foreground size-12 opacity-40" aria-hidden />
+      <p className="text-muted-foreground max-w-md text-sm text-pretty">{t("empty.all")}</p>
+      {onClearFilters && (
+        <Button type="button" variant="outline" size="sm" onClick={onClearFilters}>
+          {t("filters.clear")}
+        </Button>
+      )}
     </div>
   )
 }

@@ -110,9 +110,12 @@ export interface DiscoveryResult {
   urlsExisting: number
   urlsInvalid: number
   urlsVetoed: number
+  /** Known store SKUs found at a new URL; their listing now points there. */
+  urlsMoved: number
   errors: string[]
   durationMs: number
   sampleNewUrls: string[]
+  sampleMovedUrls: { from: string; to: string }[]
 }
 
 /**

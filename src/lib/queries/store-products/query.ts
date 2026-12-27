@@ -146,7 +146,8 @@ async function getDescendantCategoryIds(
  * Handles all filtering, sorting, pagination, and user-specific augmentation.
  *
  * When sort is "relevance" and a search query is present, delegates to the
- * `search_products_ranked` RPC for ts_rank ordering. Otherwise uses PostgREST
+ * `search_products_ranked` RPC for ts_rank ordering (product relevance breaks ties). Without a
+ * search, "relevance" reads the `*_by_relevance` RPCs, which walk the relevance index. Otherwise uses PostgREST
  * with tsvector textSearch. Falls back to ILIKE on zero tsvector results.
  *
  * @param params - Query parameters (filters, sort, pagination)
@@ -188,7 +189,14 @@ export async function queryStoreProducts(
     : useCanonicalView
       ? LISTING_COLUMNS_CANONICAL
       : LISTING_COLUMNS
-  let query = supabase.from(tableName).select(columns)
+  // Scores exist only for available products, so listings that include unavailable ones (and the
+  // admin priority queue order) fall back to table ordering.
+  const orderByRelevance = sort.sortBy === "relevance" && flags.onlyAvailable && !sort.prioritizeByPriority
+  let query = orderByRelevance
+    ? supabase
+        .rpc(useCanonicalView ? "store_products_with_canonical_by_relevance" : "store_products_by_relevance")
+        .select(columns)
+    : supabase.from(tableName).select(columns)
 
   if (canonicalCategoryIds.length > 0) {
     query = query.in("canonical_category_id", canonicalCategoryIds)
@@ -229,11 +237,12 @@ export async function queryStoreProducts(
   // Apply Sorting
   // ============================================================================
 
-  if (sort.prioritizeByPriority) {
-    query = query.order("priority", { ascending: false, nullsFirst: false })
+  if (!orderByRelevance) {
+    if (sort.prioritizeByPriority) {
+      query = query.order("priority", { ascending: false, nullsFirst: false })
+    }
+    query = applySorting(query, sort.sortBy)
   }
-
-  query = applySorting(query, sort.sortBy)
 
   // ============================================================================
   // Apply Pagination (fetch limit+1 to detect hasNextPage without COUNT)
@@ -775,9 +784,8 @@ function applyIlikeSearchFallback<Q extends { [key: string]: any }>(query: Q, pa
 function applySorting<Q extends { [key: string]: any }>(query: Q, sortBy: string): Q {
   switch (sortBy) {
     case "relevance":
-      // Relevance sort is handled by the RPC path; fall back to name for
-      // non-RPC queries (e.g. when there's no search query).
-      return query.order("name", { ascending: true })
+      // Only reached when the relevance RPCs can't serve the listing (unavailable products included).
+      return query.order("updated_at", { ascending: false, nullsFirst: false }).order("id", { ascending: false })
     case "a-z":
       return query.order("name", { ascending: true })
     case "z-a":

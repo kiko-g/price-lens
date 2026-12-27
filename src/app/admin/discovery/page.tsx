@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import axios from "axios"
 import { format } from "date-fns"
 import { cn } from "@/lib/utils"
+import type { DiscoveryResult } from "@/lib/discovery/types"
 
 import { Button } from "@/components/ui/button"
 import { AdminWriteOnly, ReadOnlyNote } from "@/components/admin/AdminWriteOnly"
@@ -71,19 +72,6 @@ interface TriageResult {
   notFound: number
   unmappedCategories: { originId: number; category: string; category2: string | null; category3: string | null }[]
   durationMs: number
-}
-
-interface DiscoveryResult {
-  originId: number
-  originName: string
-  source: string
-  urlsFound: number
-  urlsNew: number
-  urlsExisting: number
-  urlsInvalid: number
-  errors: string[]
-  durationMs: number
-  sampleNewUrls: string[]
 }
 
 export default function DiscoveryPage() {
@@ -399,7 +387,7 @@ export default function DiscoveryPage() {
                     </AccordionTrigger>
                     <AccordionContent>
                       <div className="space-y-4 pt-2">
-                        <div className="grid grid-cols-4 gap-3">
+                        <div className="grid grid-cols-5 gap-3">
                           <div className="text-center">
                             <p className="text-muted-foreground text-xs">Found in Source</p>
                             <p className="text-lg font-bold">{result.urlsFound.toLocaleString()}</p>
@@ -411,6 +399,10 @@ export default function DiscoveryPage() {
                           <div className="text-center">
                             <p className="text-muted-foreground text-xs">Already Known</p>
                             <p className="text-lg font-bold">{result.urlsExisting.toLocaleString()}</p>
+                          </div>
+                          <div className="text-center">
+                            <p className="text-muted-foreground text-xs">URLs Moved</p>
+                            <p className="text-lg font-bold">{result.urlsMoved.toLocaleString()}</p>
                           </div>
                           <div className="text-center">
                             <p className="text-muted-foreground text-xs">Invalid URLs</p>

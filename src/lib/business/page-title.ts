@@ -1,4 +1,4 @@
-import { SORT_LABELS, STORE_NAMES } from "@/types/business"
+import { DEFAULT_BROWSE_SORT, SORT_LABELS, STORE_NAMES } from "@/types/business"
 
 export interface PageTitleFilters {
   query?: string
@@ -20,7 +20,7 @@ export function buildPageTitle(filters: PageTitleFilters): string {
   if (filters.query) parts.push(`"${filters.query}"`)
 
   // Priority 2: Sort (only if non-default)
-  if (filters.sortBy && filters.sortBy !== "a-z" && SORT_LABELS[filters.sortBy]) {
+  if (filters.sortBy && filters.sortBy !== DEFAULT_BROWSE_SORT && SORT_LABELS[filters.sortBy]) {
     parts.push(SORT_LABELS[filters.sortBy])
   }
 

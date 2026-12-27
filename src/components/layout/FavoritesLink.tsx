@@ -9,10 +9,8 @@ import { HeartIcon } from "lucide-react"
 
 export function FavoritesLink({ onClick }: { onClick?: () => void }) {
   const t = useTranslations("layout.favoritesLink")
-  const { user, isLoading } = useUser()
+  const { user } = useUser()
   const { count, isLoading: isFavoritesLoading } = useFavoritesCount(user?.id ?? "")
-
-  if (!user || isLoading) return null
 
   return (
     <Button variant="outline" size="icon" className="relative hidden lg:flex" asChild>

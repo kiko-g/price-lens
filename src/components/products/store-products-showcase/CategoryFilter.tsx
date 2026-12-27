@@ -25,13 +25,23 @@ export function useCanonicalCategories() {
   const { data, isLoading } = useQuery({
     queryKey: ["canonicalCategories", "tree"],
     queryFn: async () => {
-      const res = await axios.get("/api/categories/canonical")
-      return res.data.data as CanonicalCategory[]
+      try {
+        const res = await axios.get("/api/categories/canonical")
+        return res.data.data as CanonicalCategory[]
+      } catch (err) {
+        console.error("[useCanonicalCategories] fetch failed:", err)
+        throw err
+      }
     },
     staleTime: 1000 * 60 * 60,
   })
 
   return { categories: data ?? [], isLoading }
+}
+
+export function categoryContainsId(cat: CanonicalCategory, targetId: number): boolean {
+  if (cat.id === targetId) return true
+  return cat.children?.some((child) => categoryContainsId(child, targetId)) ?? false
 }
 
 export function useFlatCategories(categories: CanonicalCategory[]) {

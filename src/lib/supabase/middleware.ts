@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
 import { canAccessAdmin, evaluateReviewerRequest, isAdminPath, isReviewer, requiresRoleCheck } from "@/lib/auth/roles"
+import { renewSessionCookies, shouldRenewSessionCookies } from "@/lib/supabase/session-cookie-renewal"
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -55,10 +56,11 @@ export async function updateSession(request: NextRequest) {
   }
 
   // Define protected routes that require authentication
-  const protectedRoutes = ["/profile", "/admin", "/api/admin"]
+  const protectedRoutes = ["/admin", "/api/admin"]
 
-  // If the user is not authenticated and is trying to access a protected route
-  if (!user && protectedRoutes.some((path) => pathname.startsWith(path))) {
+  // Anonymous users (no identity yet) are treated as signed out on admin routes.
+  const hasIdentity = Boolean(user && !user.is_anonymous)
+  if (!hasIdentity && protectedRoutes.some((path) => pathname.startsWith(path))) {
     // For API routes, return 401 Unauthorized
     if (pathname.startsWith("/api/")) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
@@ -111,6 +113,10 @@ export async function updateSession(request: NextRequest) {
   //    return myNewResponse
   // If this is not done, you may be causing the browser and server to go out
   // of sync and terminate the user's session prematurely!
+
+  if (user && shouldRenewSessionCookies(request)) {
+    renewSessionCookies(request, supabaseResponse)
+  }
 
   return supabaseResponse
 }

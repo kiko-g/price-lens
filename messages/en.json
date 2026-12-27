@@ -165,12 +165,12 @@
         "description": "Read the {brand} privacy policy to learn how we handle your data."
       },
       "profile": {
-        "title": "Profile",
-        "description": "Manage your {brand} account and preferences."
+        "title": "Settings",
+        "description": "Your stores, backup and preferences on {brand}."
       },
       "login": {
         "title": "Sign in",
-        "description": "Sign in to {brand} to track prices, save favorites, and get alerts on Portuguese supermarket products."
+        "description": "Sign in to {brand} to track prices and save favorites on Portuguese supermarket products."
       },
       "app": {
         "title": "Get the App",
@@ -280,26 +280,16 @@
       "body": "No store products found for this canonical product."
     }
   },
-  "email": {
-    "priceDrop": {
-      "title": "Price drop alert",
-      "greeting": "Hi {name}, a product you're tracking just dropped in price.",
-      "was": "Was",
-      "now": "Now",
-      "youSave": "You save {amount} ({percent}% off)",
-      "viewProduct": "View product",
-      "footerReason": "You received this because you set a price alert on {site}.<br>Manage your alerts in your {profile}.",
-      "profileLink": "profile settings",
-      "subject": "{name} dropped {percent}% in price"
-    }
-  },
   "toasts": {
     "favorites": {
       "added": "Added to favorites",
       "removed": "Removed from favorites",
       "addFailed": "Failed to add to favorites",
       "removeFailed": "Failed to remove from favorites",
-      "loginToManage": "Please log in to manage favorites",
+      "backupTitle": "Keep your favorites safe",
+      "backupBody": "They are saved on this device. Back them up with Google to keep them if you clear your browser or switch phones.",
+      "backupBodyIos": "They are saved on this device. Safari may clear them if you go a week without opening Lince. Back them up with Google, or add Lince to your home screen.",
+      "backupAction": "Back up",
       "unknownError": "Unknown error"
     },
     "productUpdate": {
@@ -312,7 +302,7 @@
   "auth": {
     "loginPrompt": {
       "title": "Save your favorites",
-      "body": "Sign in to monitor prices on the products you care about. We can tell you when it is the best time to buy.",
+      "body": "Sign in to keep the products you care about and compare their prices anytime.",
       "continueWithGoogle": "Continue with Google",
       "noSpam": "No spam, ever.",
       "ariaTitle": "Sign in",
@@ -320,7 +310,9 @@
     },
     "login": {
       "loginTo": "Login to",
-      "subtitle": "Save favorites, get price-drop alerts, and keep your list in sync.",
+      "backupTitle": "Back up your favorites",
+      "backupSubtitle": "Your favorites are saved on this device. Connect Google to keep them if you clear your browser, and to see them on other devices.",
+      "subtitle": "Save favorites, follow price history, and keep your list in sync.",
       "noSpam": "We'll never use your email for spam",
       "noSpamMicrocopy": "No spam, ever. 😊",
       "smile": "smile",
@@ -332,9 +324,9 @@
           "title": "Save favorites",
           "desc": "Track products you care about."
         },
-        "alerts": {
-          "title": "Price-drop alerts",
-          "desc": "We'll tell you when it's the best time to buy."
+        "history": {
+          "title": "Price history",
+          "desc": "See when a price is really low."
         },
         "sync": {
           "title": "Sync across devices",
@@ -353,7 +345,7 @@
         "timingExample": "Recent dip — worth comparing",
         "volatilityExample": "Often jumps between levels",
         "guidanceTitle": "Stay in touch with your products",
-        "guidanceBody": "Sign in to save favorites, get alerts, and see the same insight on every device — less guessing, more money kept in your pocket.",
+        "guidanceBody": "Sign in to save favorites and see the same insight on every device — less guessing, more money kept in your pocket.",
         "demoNote": "Illustrative example. After sign-in, your products use real price history and stats.",
         "savingsLine": "{amount} in tracked promo savings across the catalog right now.",
         "chartHint": "90 days (example)"
@@ -380,18 +372,26 @@
   "deals": {
     "page": {
       "title": "Deals & Price Drops",
-      "subtitle": "The biggest price drops and best discounts right now across Portuguese supermarkets."
+      "subtitle": "Recent price drops and fresh shelf discounts across Portuguese supermarkets, best first."
     },
     "filters": {
       "allStores": "All stores",
       "drawerTitle": "Supermarket",
       "drawerDescription": "Show deals from one chain or from all tracked stores.",
       "mobileTriggerHint": "Tap to change store",
-      "drawerClose": "Close"
+      "drawerClose": "Close",
+      "allCategories": "All categories",
+      "categoriesLabel": "Category",
+      "minDiscountLabel": "Minimum discount",
+      "anyDiscount": "Any discount",
+      "minDiscountOption": "{value}% or more",
+      "sortLabel": "Sort by",
+      "clear": "Clear filters"
     },
-    "tabs": {
-      "priceDrops": "Price Drops",
-      "discounts": "Discounts"
+    "sort": {
+      "best": "Best deals",
+      "savings": "Most € saved",
+      "percent": "Biggest discount"
     },
     "pagination": {
       "showingRange": "Showing {from}–{to}",
@@ -417,9 +417,7 @@
       "retry": "Retry"
     },
     "empty": {
-      "drops": "No recent price drops match these rules (valid price, change within the last two weeks, plausible size). Try another store or check back later: the list fills as data updates.",
-      "discounts": "No standout discounts for this filter. Try another store.",
-      "all": "No deals match this filter right now (we combine recent price drops and on-shelf discounts with sensible limits). Try another store or check back later as prices update."
+      "all": "No deals match these filters right now. A deal is a price drop in the last two weeks or a shelf discount that started recently. Try other filters or check back later."
     }
   },
   "favoritesPage": {
@@ -463,120 +461,25 @@
       "findProducts": "Find products"
     },
     "ariaBack": "Go back",
-    "unauth": {
-      "title": "Sign in to view your favorites",
-      "description": "Create an account or sign in to save your favorite products and track their prices over time.",
-      "signIn": "Sign In",
-      "browseProducts": "Browse Products"
-    }
-  },
-  "onboarding": {
-    "welcome": {
-      "title": "Welcome to {brand}",
-      "subtitle": "Track prices across Portuguese supermarkets and never overpay for groceries again. Let's get you set up in 30 seconds.",
-      "cta": "Get started",
-      "skip": "Skip for now"
-    },
-    "features": {
-      "favorites": {
-        "title": "Favorite products",
-        "description": "Track the products you buy regularly and see their price trends over time."
-      },
-      "alerts": {
-        "title": "Price alerts",
-        "description": "Get notified by email when your tracked products drop in price."
-      },
-      "deals": {
-        "title": "Browse deals",
-        "description": "See the biggest price drops and discounts across all stores in one place."
-      }
-    },
-    "stores": {
-      "title": "Where do you shop?",
-      "subtitle": "Select the stores you visit so we can personalize your experience.",
-      "continue": "Continue",
-      "skip": "Skip"
-    },
-    "ready": {
-      "title": "You're all set!",
-      "subtitle": "Start browsing products, favorite the ones you care about, and set price alerts to get notified when they drop.",
-      "start": "Start exploring",
-      "browseDeals": "Browse deals first"
+    "guest": {
+      "title": "Save products you buy often",
+      "description": "Tap the heart on any product and it shows up here, with its latest price at every store. No account needed.",
+      "browseProducts": "Browse products",
+      "seeDeals": "See today's deals",
+      "haveAccount": "Already backed up with Google? Sign in"
     }
   },
   "profile": {
-    "page": {
-      "loginRedirect": "Redirecting to login…"
-    },
-    "tabs": {
-      "favorites": "Favorites",
-      "lists": "Lists",
-      "alerts": "Alerts",
-      "savings": "Savings",
-      "settings": "Settings"
-    },
-    "sidebar": {
-      "fallbackName": "User",
-      "favoritesLabel": "Favorites",
-      "statZero": "0",
-      "listsLabel": "Lists",
-      "alertsLabel": "Alerts",
-      "memberSince": "Member since <strong>{date}</strong>",
-      "favoritesShort": "{count, plural, one {# favorite} other {# favorites}}",
-      "favoritesAndMember": "<strong>{count}</strong> · Member since <strong>{date}</strong>",
-      "browseProducts": "Browse Products",
-      "myFavorites": "My Favorites"
-    },
-    "favoritesTab": {
-      "errorTitle": "Could not load favorites",
-      "errorMessage": "Something went wrong. Try refreshing the page.",
-      "emptyTitle": "No favorites yet",
-      "emptyMessage": "Start adding products to your favorites to see them here.",
-      "findProducts": "Find products",
-      "recent": "Your most recent favorites (<strong>{count}</strong> total)",
-      "viewAll": "View all",
-      "seeAll": "See all {count} favorites"
-    },
-    "listsTab": {
-      "loadError": "Could not load shopping lists",
-      "tryAgain": "Try again",
-      "newListPlaceholder": "New list name…",
-      "newListDefaultName": "My List",
-      "createButton": "Create",
-      "createdToast": "Created \"{name}\"",
-      "deletedToast": "List deleted",
-      "emptyTitle": "No shopping lists yet",
-      "emptyMessage": "Create a list above and add products from any product page using the \"Add to list\" action.",
-      "checkedRatio": "{checked}/{total} checked",
-      "noItems": "No items yet. Add products from product pages.",
-      "costByStore": "Cost by store"
-    },
-    "alertsTab": {
-      "emptyTitle": "No price alerts yet",
-      "emptyMessage": "Set alerts on products you want to track. We'll email you when prices drop. Visit any product page and tap the bell icon to get started.",
-      "summary": "{count, plural, one {You have # active alert.} other {You have # active alerts.}} We'll email you when these products drop in price.",
-      "anyDrop": "Any drop"
-    },
-    "savingsTab": {
-      "loadError": "Could not load your stats",
-      "stats": {
-        "savingsLabel": "Est. Savings",
-        "savingsDescription": "from {count, plural, one {# price drop} other {# price drops}}",
-        "favoritesLabel": "Favorites",
-        "favoritesDescription": "products tracked",
-        "alertsLabel": "Alerts",
-        "alertsDescription": "active alerts",
-        "streakLabel": "Streak",
-        "streakValue": "{count, plural, one {# day} other {# days}}",
-        "streakDescription": "checking prices"
-      },
-      "achievementsTitle": "Achievements",
-      "achievementsProgress": "{unlocked} / {total}"
-    },
     "settings": {
       "appearance": {
         "themeHint": "Switch between light and dark mode",
         "languageHint": "Set the app language"
+      },
+      "stores": {
+        "title": "Your supermarkets",
+        "hint": "Pick the stores you shop at. Leave them all off to see every store.",
+        "saveFailed": "Could not save your stores. Please try again.",
+        "signInRequired": "Sign in with Google to save your stores."
       },
       "contact": {
         "title": "Contact & Feedback",
@@ -596,17 +499,25 @@
         }
       },
       "account": {
-        "signOutTitle": "Sign out",
-        "signOutHint": "Sign out of your {brand} account on this device"
+        "signOutHint": "Sign out of your {brand} account on this device",
+        "backupTitle": "Back up your favorites",
+        "backupBody": "Your favorites are saved on this device. Connect Google to keep them if you clear your browser, and to see them on other devices.",
+        "continueWithGoogle": "Continue with Google",
+        "existingAccountHint": "Already backed up before? The same button signs you back in and brings this device's favorites along.",
+        "roles": {
+          "admin": "Admin",
+          "reviewer": "Reviewer"
+        }
       },
       "danger": {
-        "title": "Danger Zone",
-        "body": "Permanently delete your account and all associated data. This action cannot be undone.",
-        "confirm": "Are you sure you want to delete your account? This action cannot be undone.",
-        "error": "Failed to delete account. Please try again.",
+        "title": "Delete my data",
+        "body": "Permanently deletes your favorites, stores and, if you backed up with Google, your account. This cannot be undone.",
+        "confirm": "Delete all your data? This cannot be undone.",
+        "error": "Could not delete your data. Please try again.",
         "deleting": "Deleting…",
-        "deleteAction": "Delete account"
-      }
+        "deleteAction": "Delete my data"
+      },
+      "title": "Settings"
     }
   },
   "home": {
@@ -641,10 +552,10 @@
       }
     },
     "popularProducts": {
-      "title": "Grocery drops",
-      "subtitle": "Food and drink that dropped, still on the shelf. The crossed-out price is the previous one.",
-      "viewAll": "See drops",
-      "priceDifference": "{amount} below the previous price"
+      "title": "Today's best deals",
+      "subtitle": "Recent price drops and new shelf discounts. The crossed-out price is the one before the deal.",
+      "viewAll": "See all deals",
+      "priceDifference": "Save {amount}"
     },
     "marketPulse": {
       "heading": "On the shelves today",
@@ -695,22 +606,19 @@
         "favoritesDescription": "{count, plural, one {# product} other {# products}}",
         "favoritesViewAll": "View all",
         "products": "Products",
-        "productsDescription": "Browse all",
-        "alerts": "Alerts",
-        "alertsActive": "{count} active"
+        "productsDescription": "Browse all"
       },
       "sections": {
         "favorites": "Your Favorites",
         "favoritesEmpty": "No favorites yet. Browse products and tap the heart icon.",
         "recentlyViewed": "Recently Viewed",
         "recentlyViewedEmpty": "Products you view will appear here.",
-        "activeAlerts": "Active Alerts",
         "handpicked": "Handpicked",
         "viewAll": "View all"
       },
       "ctaCard": {
         "title": "Get more from {brand}",
-        "body": "Favorite products, set price alerts, and browse deals to start saving on groceries.",
+        "body": "Favorite products and browse deals to start saving on groceries.",
         "browseDeals": "Browse deals"
       },
       "carousel": {
@@ -724,10 +632,10 @@
       "priceDrops": "Price Drops",
       "favorites": "Favorites"
     },
-    "guestAccount": {
-      "title": "Tell me when the price drops",
-      "body": "Save the groceries you buy regularly and set a price alert.",
-      "cta": "Sign in to set alerts"
+    "guestFavorites": {
+      "title": "Keep an eye on what you buy",
+      "body": "Tap the heart on any product to follow its price at every store. No sign-up needed.",
+      "cta": "Your favorites"
     },
     "diagonalRight": {
       "title": "Track the products you care about",
@@ -887,7 +795,7 @@
       "trust": {
         "noPayment": "No payment required",
         "averageSavings": "Average 20% savings",
-        "instantAlerts": "Instant price alerts"
+        "allStores": "Major supermarkets in one place"
       },
       "fineprint": "Assumes average product price of €{price}, ~{chance}% of products go on sale each month, and an average discount of {rate}%.",
       "disclaimer": "Actual savings depend on regular shopping habits."
@@ -969,17 +877,6 @@
       "addToTrackDesktop": "<strong>Add to favorites</strong> to enable regular price tracking.",
       "addToTrackMobileTitle": "Favorites",
       "addToTrackMobile": "<strong>Favorites</strong>: add this product to bump how often we check it."
-    },
-    "alertButton": {
-      "removed": "Alert removed",
-      "set": "Alert set for {name}",
-      "setDescription": "We'll notify you when the price drops.",
-      "ariaRemove": "Remove price alert",
-      "ariaSet": "Set price alert",
-      "labelOn": "Alert on",
-      "labelOff": "Alert me",
-      "tooltipRemove": "Remove price alert",
-      "tooltipSet": "Get notified when the price drops"
     },
     "favoriteButton": {
       "signInTitle": "Sign in to save favorites",
@@ -1084,7 +981,7 @@
         "brandInputAria": "Filter by brand",
         "brandHint": "Matches the brand field we store for each product.",
         "priceRange": "Price range",
-        "discounted": "Only discounted",
+        "discounted": "On promotion",
         "available": "Only available",
         "priority": "Priority",
         "source": "Source",
@@ -1093,16 +990,16 @@
         "active": "{count} active",
         "categoriesHeading": "Categories",
         "categoryOneSelected": "One category selected",
-        "dev": {
-          "insiders": "Insiders",
-          "options": "Developer options",
+        "admin": {
+          "title": "Admin filters",
+          "options": "Listing",
           "orderByPriority": "Queue: priority order",
           "onlyAvailable": "Only available listings",
-          "onlyDiscounted": "Only discounted",
-          "priority": "Priority filter",
+          "priority": "Scrape priority",
           "prioritySource": "Assignee source",
           "sourceAi": "AI / automated",
-          "sourceManual": "Manual"
+          "sourceManual": "Manual",
+          "presets": "Admin views"
         }
       },
       "pagination": {
@@ -1446,7 +1343,6 @@
       "favorite": {
         "add": "Add to favorites",
         "remove": "Remove from favorites",
-        "signInToAdd": "Sign in to add favorites",
         "addedOn": "Added to favorites"
       },
       "browseBrand": "Browse products for brand {brand}",
@@ -1519,7 +1415,7 @@
       "privacy": "Privacy"
     },
     "userMenu": {
-      "profile": "Profile",
+      "profile": "Settings",
       "favorites": "Favorites",
       "preferences": "Preferences",
       "themeLight": "Light Theme",
@@ -1530,8 +1426,8 @@
       "githubProfile": "GitHub profile"
     },
     "welcomeToast": {
-      "title": "Welcome back!",
-      "description": "You're signed in. Happy saving!"
+      "title": "You're all set",
+      "description": "Signed in. Your favorites are saved to your account."
     },
     "pwa": {
       "installTitle": "Install {brand}",
@@ -1592,7 +1488,7 @@
     "about": "About",
     "getTheApp": "Get the App",
     "admin": "Admin",
-    "profile": "Profile"
+    "profile": "Settings"
   },
   "legal": {
     "terms": {

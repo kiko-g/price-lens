@@ -4,7 +4,7 @@ import { useMemo } from "react"
 import { useUserContext } from "@/contexts/UserContext"
 
 export function useUser() {
-  const { user, profile, isLoading, isProfileLoading, error } = useUserContext()
+  const { user, profile, isAnonymous, isLoading, isProfileLoading, error } = useUserContext()
 
   // Combine loading states for backward compatibility
   // Consider auth as "loading" until both auth AND profile are resolved
@@ -14,9 +14,10 @@ export function useUser() {
     () => ({
       user,
       profile,
+      isAnonymous,
       isLoading: combinedLoading,
       error,
     }),
-    [user, profile, combinedLoading, error],
+    [user, profile, isAnonymous, combinedLoading, error],
   )
 }

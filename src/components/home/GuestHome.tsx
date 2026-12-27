@@ -5,7 +5,7 @@ import { HeroEmphasis } from "@/components/i18n/rich-tags"
 import { ChainQuickFilters } from "@/components/home/ChainQuickFilters"
 import { EntryPointGrid } from "@/components/home/EntryPointGrid"
 import { FreshnessBadge } from "@/components/home/FreshnessBadge"
-import { GuestAccountPrompt } from "@/components/home/GuestAccountPrompt"
+import { GuestFavoritesPrompt } from "@/components/home/GuestFavoritesPrompt"
 import { HomeSearchBar } from "@/components/home/HomeSearchBar"
 import { MarketPulseCard } from "@/components/home/MarketPulseCard"
 import type { HomeStats } from "@/lib/queries/home-stats"
@@ -51,7 +51,7 @@ export async function GuestHome({ stats, children }: { stats: Promise<HomeStats>
       <Suspense fallback={null}>
         <MarketSummary pending={stats} />
       </Suspense>
-      <GuestAccountPrompt />
+      <GuestFavoritesPrompt />
     </div>
   )
 }

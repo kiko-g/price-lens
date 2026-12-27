@@ -5,6 +5,7 @@ import { redirect, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { signInWithGoogle } from "./actions"
 import { useUser } from "@/hooks/useUser"
+import { markPendingMergeIfFavorites } from "@/lib/favorites/local-mirror"
 import { useBrand } from "@/contexts/BrandContext"
 import { LinceMark } from "@/components/icons/LinceMark"
 import { Button } from "@/components/ui/button"
@@ -28,10 +29,10 @@ import { cn } from "@/lib/utils"
 
 const IS_DEV = process.env.NODE_ENV === "development"
 
-const benefitKeys = ["favorites", "alerts", "sync"] as const
+const benefitKeys = ["favorites", "history", "sync"] as const
 const benefitIcons = {
   favorites: HeartIcon,
-  alerts: TrendingDownIcon,
+  history: TrendingDownIcon,
   sync: RefreshCwIcon,
 } as const
 
@@ -60,7 +61,7 @@ function LoginInsightSparkline({ className }: { className?: string }) {
 }
 
 export function LoginClient({ stats }: { stats: HomeStats }) {
-  const { user, isLoading } = useUser()
+  const { user, isAnonymous, isLoading } = useUser()
   const searchParams = useSearchParams()
   const errorParam = searchParams.get("error")
   const nextParam = searchParams.get("next")
@@ -94,7 +95,7 @@ export function LoginClient({ stats }: { stats: HomeStats }) {
     )
   }
 
-  if (user) {
+  if (user && !isAnonymous) {
     redirect(nextParam || "/profile")
   }
 
@@ -117,13 +118,21 @@ export function LoginClient({ stats }: { stats: HomeStats }) {
         <div className={cn("flex flex-col justify-center", "items-center text-center md:items-start md:text-left")}>
           <div className="flex w-full max-w-md flex-col">
             <h1 className="text-foreground mb-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-2xl font-semibold md:justify-start">
-              <span>{t("loginTo")}</span>
-              <span className="inline-flex items-center">
-                <LinceMark {...brand.mark} pulseShapePattern="none" className="mr-1 size-6" />
-                <span className="tracking-tighter">{brand.displayName}</span>
-              </span>
+              {isAnonymous ? (
+                <span>{t("backupTitle")}</span>
+              ) : (
+                <>
+                  <span>{t("loginTo")}</span>
+                  <span className="inline-flex items-center">
+                    <LinceMark {...brand.mark} pulseShapePattern="none" className="mr-1 size-6" />
+                    <span className="tracking-tighter">{brand.displayName}</span>
+                  </span>
+                </>
+              )}
             </h1>
-            <p className="text-muted-foreground mb-6 text-sm leading-relaxed">{t("subtitle")}</p>
+            <p className="text-muted-foreground mb-6 text-sm leading-relaxed">
+              {isAnonymous ? t("backupSubtitle") : t("subtitle")}
+            </p>
 
             <ul className="mb-6 flex w-full flex-col gap-3 text-left">
               {benefitKeys.map((key) => {
@@ -149,7 +158,7 @@ export function LoginClient({ stats }: { stats: HomeStats }) {
               </div>
             )}
 
-            <form action={signInWithGoogle} className="w-full">
+            <form action={signInWithGoogle} onSubmit={markPendingMergeIfFavorites} className="w-full">
               {nextParam && <input type="hidden" name="next" value={nextParam} />}
               <Button type="submit" variant="marketing-default" className="w-full" size="lg">
                 <GoogleIcon />

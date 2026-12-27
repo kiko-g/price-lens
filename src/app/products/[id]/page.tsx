@@ -1,17 +1,28 @@
 import { cache } from "react"
 import { Metadata } from "next"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import { getTranslations } from "next-intl/server"
 
 import { STORE_NAMES } from "@/types/business"
 import { siteConfig, pageMetadataFromKey } from "@/lib/config"
 import { getProductDetail } from "@/lib/queries/product-detail"
+import { getStoreProductSuccessor } from "@/lib/queries/successors"
 import { extractProductIdFromSlug, generateProductSlug } from "@/lib/business/product"
 
 import { StoreProductPage } from "@/components/products/StoreProductPage"
 
 interface PageProps {
   params: Promise<{ id: string }>
+}
+
+/** A missing successor only means no redirect, so lookup failures render the delisted page. */
+async function findSuccessor(storeProductId: number): Promise<number | null> {
+  try {
+    return await getStoreProductSuccessor(storeProductId)
+  } catch (error) {
+    console.error(`[ProductPage] successor lookup failed for ${storeProductId}:`, error)
+    return null
+  }
 }
 
 const getProduct = cache(async (idParam: string) => {
@@ -82,6 +93,12 @@ export default async function ProductPage({ params }: PageProps) {
 
   if (!storeProduct) {
     notFound()
+  }
+
+  if (!storeProduct.available) {
+    const successorId = await findSuccessor(storeProduct.id)
+    // Temporary: the link is dropped if the old listing comes back.
+    if (successorId) redirect(`/products/${successorId}`)
   }
 
   return (

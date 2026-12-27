@@ -1,5 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/server"
-import { fetchAll } from "@/lib/supabase/fetch-all"
+import { applyUrlMoves, fetchKnownSkus, fetchVetoedSkus, planUrlMoves } from "@/lib/discovery/known-skus"
 import type { CategoryCrawlConfig, DiscoveryResult, DiscoveryOptions } from "./types"
 import { getCategoryCrawlConfig } from "./stores"
 import { now } from "@/lib/utils"
@@ -109,62 +109,6 @@ async function fetchProductUrlsFromCategory(
   return urls
 }
 
-async function fetchAllExistingSkus(
-  originId: number,
-  skuExtractor: (url: string) => string | null,
-  verbose?: boolean,
-): Promise<Set<string>> {
-  const supabase = createAdminClient()
-
-  const { data, error } = await fetchAll(() =>
-    supabase
-      .from("store_products")
-      .select("url")
-      .eq("origin_id", originId)
-      .not("url", "is", null)
-      .order("id", { ascending: true }),
-  )
-
-  if (error) {
-    console.error(`[CategoryCrawl] Error fetching existing products:`, error.message)
-    return new Set<string>()
-  }
-
-  const existingSkus = new Set<string>()
-  for (const p of data) {
-    if (p.url) {
-      const sku = skuExtractor(p.url as string)
-      if (sku) existingSkus.add(sku)
-    }
-  }
-
-  if (verbose) {
-    console.log(`[CategoryCrawl] Loaded ${existingSkus.size} existing SKUs`)
-  }
-  return existingSkus
-}
-
-async function fetchVetoedSkus(originId: number, verbose?: boolean): Promise<Set<string>> {
-  const supabase = createAdminClient()
-
-  const { data, error } = await fetchAll(() =>
-    supabase.from("vetoed_store_skus").select("sku").eq("origin_id", originId).order("sku", { ascending: true }),
-  )
-
-  if (error) {
-    if (verbose) {
-      console.log(`[CategoryCrawl] vetoed_store_skus not available, skipping veto check`)
-    }
-    return new Set<string>()
-  }
-
-  const skus = new Set(data.map((r) => r.sku as string))
-  if (verbose) {
-    console.log(`[CategoryCrawl] Loaded ${skus.size} vetoed SKUs`)
-  }
-  return skus
-}
-
 /**
  * Runs category crawl discovery for a specific store.
  * Crawls L1 categories via the SFCC Search-UpdateGrid endpoint,
@@ -187,9 +131,11 @@ export async function runCategoryCrawlDiscovery(
       urlsExisting: 0,
       urlsInvalid: 0,
       urlsVetoed: 0,
+      urlsMoved: 0,
       errors: [`No category crawl config for origin ${originId}`],
       durationMs: Date.now() - startTime,
       sampleNewUrls: [],
+      sampleMovedUrls: [],
     }
   }
 
@@ -200,6 +146,7 @@ export async function runCategoryCrawlDiscovery(
   let urlsInvalid = 0
   let urlsVetoed = 0
   const newUrls: string[] = []
+  let movedUrls: { from: string; to: string }[] = []
 
   try {
     if (options.verbose) {
@@ -207,13 +154,13 @@ export async function runCategoryCrawlDiscovery(
       console.log(`[CategoryCrawl] Loading existing products and vetoed SKUs...`)
     }
 
-    const [existingSkus, vetoedSkus] = await Promise.all([
-      fetchAllExistingSkus(config.originId, config.skuExtractor, options.verbose),
-      fetchVetoedSkus(config.originId, options.verbose),
+    const [knownSkus, vetoedSkus] = await Promise.all([
+      fetchKnownSkus(config),
+      fetchVetoedSkus(config.originId, "[CategoryCrawl]"),
     ])
 
     if (options.verbose) {
-      console.log(`[CategoryCrawl] Found ${existingSkus.size} existing + ${vetoedSkus.size} vetoed SKUs`)
+      console.log(`[CategoryCrawl] Found ${knownSkus.size} existing + ${vetoedSkus.size} vetoed SKUs`)
     }
 
     const categoryIds = await fetchCategoryIds(config, options.verbose)
@@ -278,7 +225,7 @@ export async function runCategoryCrawlDiscovery(
     for (const { url, sku } of validUrls) {
       if (vetoedSkus.has(sku)) {
         urlsVetoed++
-      } else if (existingSkus.has(sku)) {
+      } else if (knownSkus.has(sku)) {
         urlsExisting++
       } else if (seenSkus.has(sku)) {
         // Duplicate within this crawl (product appears in multiple categories)
@@ -289,17 +236,25 @@ export async function runCategoryCrawlDiscovery(
     }
 
     // Count unique existing (many duplicates across categories)
-    urlsExisting = validUrls.filter(({ sku }) => existingSkus.has(sku) && !vetoedSkus.has(sku)).length
+    urlsExisting = validUrls.filter(({ sku }) => knownSkus.has(sku) && !vetoedSkus.has(sku)).length
 
     if (options.verbose) {
       console.log(
-        `[CategoryCrawl] ${newProducts.length} new unique, ${seenSkus.size + existingSkus.size} total unique, ${urlsVetoed} vetoed`,
+        `[CategoryCrawl] ${newProducts.length} new unique, ${seenSkus.size + knownSkus.size} total unique, ${urlsVetoed} vetoed`,
       )
     }
 
     const productsToInsert = options.maxUrls ? newProducts.slice(0, options.maxUrls) : newProducts
 
     const supabase = createAdminClient()
+
+    const moves = planUrlMoves(
+      validUrls.filter(({ sku }) => !vetoedSkus.has(sku)),
+      knownSkus,
+    )
+    const moveResult = await applyUrlMoves(supabase, moves, { dryRun: options.dryRun, logPrefix: "[CategoryCrawl]" })
+    movedUrls = moveResult.moved.map(({ from, to }) => ({ from, to }))
+    errors.push(...moveResult.errors)
 
     for (let i = 0; i < productsToInsert.length; i += INSERT_BATCH_SIZE) {
       const batch = productsToInsert.slice(i, i + INSERT_BATCH_SIZE)
@@ -311,27 +266,32 @@ export async function runCategoryCrawlDiscovery(
       }
 
       if (!options.dryRun) {
-        const { error: insertError } = await supabase.from("store_products").insert(
-          batch.map(({ url }) => {
-            const cats = config.categoryExtractor?.(url)
-            return {
-              url,
-              origin_id: config.originId,
-              created_at: now(),
-              available: true,
-              priority: null,
-              ...(cats?.category && { category: cats.category }),
-              ...(cats?.category2 && { category_2: cats.category2 }),
-              ...(cats?.category3 && { category_3: cats.category3 }),
-            }
-          }),
-        )
+        const { data: inserted, error: insertError } = await supabase
+          .from("store_products")
+          .upsert(
+            batch.map(({ url }) => {
+              const cats = config.categoryExtractor?.(url)
+              return {
+                url,
+                origin_id: config.originId,
+                created_at: now(),
+                available: true,
+                priority: null,
+                ...(cats?.category && { category: cats.category }),
+                ...(cats?.category2 && { category_2: cats.category2 }),
+                ...(cats?.category3 && { category_3: cats.category3 }),
+              }
+            }),
+            { onConflict: "url", ignoreDuplicates: true },
+          )
+          .select("url")
 
         if (insertError) {
           errors.push(`Insert error: ${insertError.message}`)
         } else {
-          urlsNew += batch.length
-          newUrls.push(...batch.slice(0, 10).map((p) => p.url))
+          const insertedUrls = (inserted ?? []).map((row) => row.url).filter((url): url is string => Boolean(url))
+          urlsNew += insertedUrls.length
+          newUrls.push(...insertedUrls.slice(0, 10))
         }
       } else {
         urlsNew += batch.length
@@ -341,7 +301,7 @@ export async function runCategoryCrawlDiscovery(
 
     if (options.verbose) {
       console.log(
-        `[CategoryCrawl] Complete: ${urlsNew} new, ${urlsExisting} existing (duped across cats), ${urlsVetoed} vetoed, ${urlsInvalid} invalid`,
+        `[CategoryCrawl] Complete: ${urlsNew} new, ${movedUrls.length} moved, ${urlsExisting} existing (duped across cats), ${urlsVetoed} vetoed, ${urlsInvalid} invalid`,
       )
     }
   } catch (error) {
@@ -358,8 +318,10 @@ export async function runCategoryCrawlDiscovery(
     urlsExisting,
     urlsInvalid,
     urlsVetoed,
+    urlsMoved: movedUrls.length,
     errors,
     durationMs: Date.now() - startTime,
     sampleNewUrls: newUrls.slice(0, 20),
+    sampleMovedUrls: movedUrls.slice(0, 20),
   }
 }

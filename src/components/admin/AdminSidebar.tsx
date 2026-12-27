@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation"
 
 import { useUser } from "@/hooks/useUser"
 import { createClient } from "@/lib/supabase/client"
+import { clearFavoritesMirror } from "@/lib/favorites/local-mirror"
 import { useBrand } from "@/contexts/BrandContext"
 import { LinceMark } from "@/components/icons/LinceMark"
 
@@ -45,6 +46,7 @@ import {
   ChevronUp,
   ContrastIcon,
   CrownIcon,
+  TargetIcon,
   DollarSignIcon,
   FlaskConicalIcon,
   GaugeIcon,
@@ -91,6 +93,7 @@ const NAV_GROUPS: { label: string | null; items: NavItem[] }[] = [
     items: [
       { title: "Categories", href: "/admin/categories", icon: LayersIcon },
       { title: "Priorities", href: "/admin/priorities", icon: CrownIcon },
+      { title: "Relevance", href: "/admin/relevance", icon: TargetIcon },
       { title: "AI Classifier", href: "/admin/priorities/ai", icon: SparklesIcon },
     ],
   },
@@ -279,6 +282,7 @@ function UserDropup() {
   const userInitial = user.email ? user.email.charAt(0).toUpperCase() : "U"
 
   const handleSignOut = async () => {
+    clearFavoritesMirror()
     const supabase = createClient()
     await supabase.auth.signOut()
     router.push("/")
@@ -314,7 +318,7 @@ function UserDropup() {
         <DropdownMenuItem asChild>
           <Link href="/profile" className="flex items-center gap-2">
             <UserIcon className="size-4" />
-            <span>Profile</span>
+            <span>Settings</span>
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>

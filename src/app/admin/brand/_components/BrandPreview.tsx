@@ -15,13 +15,11 @@ import { Badge } from "@/components/ui/badge"
 /** A few real message keys so the admin sees the cascade, not a synthetic mock. */
 const SAMPLE_MESSAGES: Record<Locale, { key: string; template: string }[]> = {
   pt: [
-    { key: "onboarding.welcome.title", template: "Bem-vindo ao {brand}" },
     { key: "layout.pwa.installTitle", template: "Instalar o {brand}" },
     { key: "layout.footer.rights", template: "© {year} {brandLegal}." },
     { key: "ui.share.checkOut", template: "Vê {name} no {brand}" },
   ],
   en: [
-    { key: "onboarding.welcome.title", template: "Welcome to {brand}" },
     { key: "layout.pwa.installTitle", template: "Install {brand}" },
     { key: "layout.footer.rights", template: "© {year} {brandLegal}." },
     { key: "ui.share.checkOut", template: "Check out {name} on {brand}" },

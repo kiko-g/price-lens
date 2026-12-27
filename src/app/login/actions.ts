@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
-import { createClient } from "@/lib/supabase/server"
+import { createAdminClient, createClient } from "@/lib/supabase/server"
 import { headers } from "next/headers"
 
 const REVIEWER_LOGIN_PATH = "/login/reviewer"
@@ -48,6 +48,20 @@ export async function signInWithGoogle(formData: FormData) {
 
   const callbackUrl = next ? `${origin}/auth/callback?next=${encodeURIComponent(next)}` : `${origin}/auth/callback`
 
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  // Anonymous visitors keep their user id (and favourites) by attaching Google to it.
+  if (user?.is_anonymous) {
+    const { data, error } = await supabase.auth.linkIdentity({
+      provider: "google",
+      options: { redirectTo: callbackUrl },
+    })
+    if (!error && data.url) return redirect(data.url)
+    console.error("[signInWithGoogle] linkIdentity failed, falling back to sign-in:", error)
+  }
+
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
@@ -70,36 +84,22 @@ export async function signOut() {
 }
 
 export async function deleteAccount() {
-  const supabase = await createClient()
+  const supabase = createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) redirect("/")
 
-  try {
-    // Get current user
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
-
-    if (!user) {
-      redirect("/")
-      return
-    }
-
-    console.log("Deleting account data for user:", user.id)
-
-    // Delete user favorites (ignore errors)
-    await supabase.from("user_favorites").delete().eq("user_id", user.id)
-
-    // Delete user profile (ignore errors)
-    await supabase.from("profiles").delete().eq("id", user.id)
-
-    // Sign out the user
-    await supabase.auth.signOut()
-
-    console.log("Account deletion completed")
-  } catch (error) {
-    console.error("Error during account deletion:", error)
+  // Favourites, alerts, lists, achievements and activity cascade from auth.users; product views are kept unlinked.
+  const { error } = await createAdminClient().auth.admin.deleteUser(user.id)
+  if (error) {
+    console.error("[deleteAccount] deleteUser failed:", error)
+    throw new Error("Could not delete account")
   }
 
-  // Always redirect to home, regardless of errors
+  const { error: signOutError } = await supabase.auth.signOut()
+  if (signOutError) console.error("[deleteAccount] signOut after delete failed:", signOutError)
+
   revalidatePath("/", "layout")
   redirect("/")
 }

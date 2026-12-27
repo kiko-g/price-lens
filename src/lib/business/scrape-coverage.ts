@@ -7,7 +7,7 @@ import {
   SCRAPING_ORIGINS,
   type RefreshPolicy,
 } from "@/lib/business/scrape-policy"
-import { getHomepageDrops } from "@/lib/queries/homepage-drops"
+import { getHomepageDrops } from "@/lib/queries/deals-feed"
 import { createAdminClient } from "@/lib/supabase/server"
 import type { Database } from "@/types/supabase"
 import { unstable_cache } from "next/cache"
@@ -72,7 +72,9 @@ export async function fetchDemandProductIds(supabase: SupabaseClient<Database>, 
 }
 
 /** Available products per active priority across the stores currently being scraped. */
-export async function fetchTrackedCountsByPriority(supabase: SupabaseClient<Database>): Promise<Record<number, number>> {
+export async function fetchTrackedCountsByPriority(
+  supabase: SupabaseClient<Database>,
+): Promise<Record<number, number>> {
   const { data, error } = await supabase.rpc("count_tracked_products_by_priority", {
     p_origin_ids: [...SCRAPING_ORIGINS],
     p_priorities: [...ACTIVE_PRIORITIES],

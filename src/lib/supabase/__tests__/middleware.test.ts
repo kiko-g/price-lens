@@ -2,7 +2,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest"
 import { NextRequest } from "next/server"
 import type { UserRole } from "@/types"
 
-const state: { user: { id: string } | null; role: UserRole | null } = { user: null, role: null }
+const state: { user: { id: string; is_anonymous?: boolean } | null; role: UserRole | null } = {
+  user: null,
+  role: null,
+}
 
 vi.mock("@supabase/ssr", () => ({
   createServerClient: () => ({
@@ -20,6 +23,7 @@ vi.mock("@supabase/ssr", () => ({
 }))
 
 import { updateSession } from "@/lib/supabase/middleware"
+import { SESSION_RENEWED_COOKIE } from "@/lib/supabase/session-cookie-renewal"
 
 const ORIGIN = "https://lince.test"
 
@@ -50,6 +54,62 @@ describe("updateSession role enforcement", () => {
     it("401s /api/admin", async () => {
       const res = await updateSession(request("/api/admin/analytics"))
       expect(res.status).toBe(401)
+    })
+  })
+
+  describe("anonymous Supabase user (no identity yet)", () => {
+    beforeEach(() => {
+      state.user = { id: "anon-1", is_anonymous: true }
+      state.role = "user"
+    })
+
+    it("is sent to /login from /admin", async () => {
+      const res = await updateSession(request("/admin/analytics"))
+      expect(res.status).toBe(307)
+      expect(new URL(res.headers.get("location")!).pathname).toBe("/login")
+    })
+
+    it("401s /api/admin", async () => {
+      expect((await updateSession(request("/api/admin/analytics"))).status).toBe(401)
+    })
+
+    it("can use favourites and settings", async () => {
+      expect((await updateSession(request("/favorites"))).status).toBe(200)
+      expect((await updateSession(request("/profile"))).status).toBe(200)
+      expect((await updateSession(request("/api/favorites", "POST"))).status).toBe(200)
+    })
+  })
+
+  describe("session cookie renewal", () => {
+    const AUTH_COOKIE = "sb-example-auth-token"
+    const navigation = (cookie: string) =>
+      new NextRequest(`${ORIGIN}/products`, { headers: { cookie, "sec-fetch-dest": "document" } })
+
+    beforeEach(() => {
+      state.user = { id: "anon-1", is_anonymous: true }
+      state.role = "user"
+    })
+
+    it("re-sends auth cookies from the server once a day on page navigations", async () => {
+      const res = await updateSession(navigation(`${AUTH_COOKIE}=token-value; sb-example-auth-token-code-verifier=v`))
+      expect(res.cookies.get(AUTH_COOKIE)?.value).toBe("token-value")
+      expect(res.cookies.get(AUTH_COOKIE)?.maxAge).toBe(400 * 24 * 60 * 60)
+      expect(res.cookies.get("sb-example-auth-token-code-verifier")).toBeUndefined()
+      expect(res.cookies.get(SESSION_RENEWED_COOKIE)?.value).toBe("1")
+    })
+
+    it("skips when already renewed today, for API calls, and for signed-out visitors", async () => {
+      const renewed = await updateSession(navigation(`${AUTH_COOKIE}=t; ${SESSION_RENEWED_COOKIE}=1`))
+      expect(renewed.cookies.get(AUTH_COOKIE)).toBeUndefined()
+
+      const api = await updateSession(
+        new NextRequest(`${ORIGIN}/api/favorites/ids`, { headers: { cookie: `${AUTH_COOKIE}=t` } }),
+      )
+      expect(api.cookies.get(AUTH_COOKIE)).toBeUndefined()
+
+      state.user = null
+      const signedOut = await updateSession(navigation(`${AUTH_COOKIE}=t`))
+      expect(signedOut.cookies.get(AUTH_COOKIE)).toBeUndefined()
     })
   })
 
