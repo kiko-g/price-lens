@@ -42,6 +42,11 @@ async function fetchCategoryIds(config: CategoryCrawlConfig, verbose?: boolean):
     console.log(`[CategoryCrawl] Found ${allIds.size} total category IDs, ${l1Ids.length} L1 categories`)
   }
 
+  if (l1Ids.length === 0) {
+    const path = new URL(res.url || config.categoryListUrl).pathname
+    throw new Error(`No top-level categories found at ${path} (${allIds.size} category IDs matched)`)
+  }
+
   return l1Ids
 }
 
@@ -54,6 +59,7 @@ async function fetchProductUrlsFromCategory(
   verbose?: boolean,
 ): Promise<string[]> {
   const urls: string[] = []
+  const seenPages = new Set<string>()
   let start = 0
 
   while (true) {
@@ -67,10 +73,7 @@ async function fetchProductUrlsFromCategory(
     })
 
     if (!res.ok) {
-      if (verbose) {
-        console.log(`[CategoryCrawl] ${cgid} page at start=${start} returned ${res.status}, stopping`)
-      }
-      break
+      throw new Error(`Category ${cgid} at offset ${start} returned HTTP ${res.status}`)
     }
 
     const html = await res.text()
@@ -86,6 +89,11 @@ async function fetchProductUrlsFromCategory(
       break
     }
 
+    const pageKey = JSON.stringify(pageUrls)
+    if (seenPages.has(pageKey)) {
+      throw new Error(`Category ${cgid} repeated product URLs at offset ${start}`)
+    }
+    seenPages.add(pageKey)
     urls.push(...pageUrls)
     start += config.pageSize
 
@@ -257,6 +265,10 @@ export async function runCategoryCrawlDiscovery(
       console.log(
         `[CategoryCrawl] ${validUrls.length} valid URLs, ${urlsInvalid} invalid (${skuExtractionFailed} SKU extraction failed)`,
       )
+    }
+
+    if (validUrls.length === 0) {
+      throw new Error(`No valid product URLs found across ${categoryIds.length} categories (${urlsFound} raw URLs)`)
     }
 
     // Deduplicate and classify
