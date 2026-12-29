@@ -201,7 +201,7 @@ export function SavePotential() {
             <div className="flex flex-col gap-5">
               <div className="flex items-center justify-between">
                 <label className="text-foreground text-sm font-medium">{t("label")}</label>
-                <span className="bg-primary rounded-lg px-3 py-1 text-sm font-bold text-white tabular-nums">
+                <span className="bg-primary text-primary-foreground rounded-lg px-3 py-1 text-sm font-bold tabular-nums">
                   {products}
                 </span>
               </div>

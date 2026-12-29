@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 /**
  * Lince mark — Iberian lynx with a pulse ring.
  *
- * Default: `hunter` + `outlined` + quarter-circle pulse, static, with ember backlight.
+ * Default: `hunter` + `outlined` + quarter-circle pulse, static, with a soft backlight.
  * Additional animal and geometric shapes are available in the brand studio.
  * Standalone images: `/api/brand/mark` uses the same geometry.
  */
@@ -468,7 +468,7 @@ function AngularHead({ fashion }: { fashion: LinceLogoFashion }) {
         forehead="#2a3040"
         cheek="#1c2230"
         muzzle="#3b4150"
-        nose="#f6f3ee"
+        nose="#fbfdff"
       />
     )
   }

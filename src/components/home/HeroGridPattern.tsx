@@ -8,7 +8,7 @@ interface HeroGridPatternProps extends GridPatternProps {
 }
 
 /**
- * Lince brand backdrop: a skewed geometric grid that fades out from one corner, plus an ember glow
+ * Lince brand backdrop: a skewed geometric grid that fades out from one corner, plus a blue glow
  * bleeding from the top-right and a navy glow anchoring the bottom-left. Stays faint on purpose —
  * it must never compete with prices.
  */

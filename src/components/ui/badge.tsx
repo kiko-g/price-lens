@@ -28,9 +28,9 @@ const badgeVariants = cva(
         warning:
           "border-transparent dark:border-transparent bg-warning text-warning-foreground hover:bg-warning/80 [&_span.bubble]:bg-warning",
         retail:
-          "border-transparent bg-orange-600 text-base-50 hover:bg-orange-600/80 dark:border-transparent dark:bg-orange-700 dark:text-base-50 dark:hover:bg-orange-700/80 [&_span.bubble]:bg-orange-600",
+          "border-transparent bg-primary text-primary-foreground hover:bg-primary/85 dark:border-transparent dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/85 [&_span.bubble]:bg-primary-200",
         "retail-deal":
-          "border border-rose-400/90 bg-size-[200%_200%] bg-linear-to-br from-rose-100 via-orange-50 to-rose-100 text-rose-950 shadow-sm motion-reduce:animate-none motion-reduce:ring-1 motion-reduce:ring-rose-400/50 motion-reduce:shadow-none animate-lava hover:brightness-105 focus-visible:ring-rose-500/45 dark:border-rose-400/90 dark:from-rose-100 dark:via-orange-50 dark:to-rose-100 dark:text-rose-950 dark:shadow-sm dark:shadow-base-950/45 dark:animate-none dark:hover:brightness-105 [&_span.bubble]:bg-rose-600 dark:[&_span.bubble]:bg-rose-600",
+          "border-primary/30 bg-accent text-primary-800 hover:bg-primary-100 focus-visible:ring-primary/40 border shadow-sm dark:border-primary-400/40 dark:bg-primary-950 dark:text-primary-100 dark:hover:bg-primary-900 [&_span.bubble]:bg-primary",
         light: "border-transparent dark:border-transparent bg-white text-base-900 hover:bg-white/80",
         dark: "border-transparent bg-base-900 text-base-50 dark:border-transparent hover:bg-base-900/80",
         outline:

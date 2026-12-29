@@ -8,11 +8,11 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* Base: warm paper at the light end, pre-navy at the dark end (Lince HUD). */
-  --base-50: oklch(0.985 0.004 80);
-  --base-100: oklch(0.965 0.007 78);
-  --base-200: oklch(0.93 0.009 75);
-  --base-300: oklch(0.87 0.011 72);
+  /* Almost-white surfaces with a restrained ice tint. */
+  --base-50: #ffffff;
+  --base-100: #fbfdff;
+  --base-200: #f2f7fa;
+  --base-300: #dce7ed;
   --base-400: oklch(0.7 0.014 260);
   --base-500: oklch(0.55 0.02 262);
   --base-600: oklch(0.45 0.024 262);
@@ -22,19 +22,19 @@
   --base-950: oklch(0.16 0.028 266);
   --base-1000: oklch(0.085 0.014 268);
 
-  /* Primary: orange → red (Lince). Light steps lean orange, dark steps lean red. */
-  --primary-50: oklch(0.9802 0.0162 62.5);
-  --primary-100: oklch(0.955 0.0402 58.9);
-  --primary-200: oklch(0.9056 0.0803 55.2);
-  --primary-300: oklch(0.8405 0.1301 50.4);
-  --primary-400: oklch(0.7601 0.1802 44.1);
-  --primary-500: oklch(0.6803 0.2101 38.3);
-  --primary-600: oklch(0.6104 0.2152 32.4);
-  --primary-700: oklch(0.5302 0.2003 29.1);
-  --primary-800: oklch(0.4601 0.1704 28.2);
-  --primary-900: oklch(0.4003 0.1401 27.9);
-  --primary-950: oklch(0.2904 0.1002 27.6);
-  --primary-1000: oklch(0.2201 0.0703 27.3);
+  /* Glacier blue carries primary actions and the Lince mark. */
+  --primary-50: #f2fbff;
+  --primary-100: #e2f5fc;
+  --primary-200: #c4e7f4;
+  --primary-300: #99d2e8;
+  --primary-400: #6bb5d3;
+  --primary-500: #3d8fb5;
+  --primary-600: #216d96;
+  --primary-700: #195a7f;
+  --primary-800: #174b69;
+  --primary-900: #153e56;
+  --primary-950: #102d3e;
+  --primary-1000: #0b1c29;
 
   /* Secondary: dim navy (low chroma, hue ~262). */
   --secondary-50: oklch(0.9751 0.006 262.1);
@@ -94,7 +94,7 @@
 
   --muted: var(--base-200);
   --muted-foreground: var(--base-500);
-  --accent: var(--base-100);
+  --accent: #eaf7fc;
   --accent-foreground: var(--base-800);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: var(--color-white);
@@ -112,31 +112,31 @@
   --chart-4: oklch(0.7495 0.1664 156.1);
   --chart-5: oklch(0.5439 0.238 311);
 
-  --radius: 0.5rem;
-  --sidebar: var(--base-100);
+  --radius: 0.75rem;
+  --sidebar: var(--base-50);
   --sidebar-foreground: oklch(0.2 0.02 262);
   --sidebar-primary: var(--primary-600);
   --sidebar-primary-foreground: var(--color-white);
-  --sidebar-accent: oklch(0.9 0.05 45 / 0.35);
+  --sidebar-accent: var(--accent);
   --sidebar-accent-foreground: oklch(0.2 0.02 262);
   --sidebar-border: var(--base-300);
   --sidebar-ring: var(--primary-600);
 
-  --primary-glow: 22 100% 56%;
-  --ember-glow: 0 0 18px oklch(0.68 0.21 38 / 0.45);
+  --primary-glow: 199 64% 42%;
+  --brand-glow: 0 0 18px rgb(61 143 181 / 0.22);
 }
 
 .dark {
   /* Near-black with a hint of navy. Cards separate by a slight lift, not by borders. */
   --background: var(--base-1000);
-  --foreground: #f3f2f0;
+  --foreground: #f1f7fa;
   --card: var(--base-950);
   --card-foreground: var(--foreground);
   --popover: var(--base-900);
   --popover-foreground: var(--foreground);
 
   --primary: var(--primary-500);
-  --primary-foreground: var(--color-white);
+  --primary-foreground: var(--primary-1000);
   --secondary: var(--secondary-500);
   --secondary-foreground: var(--color-white);
   --tertiary: var(--tertiary-500);
@@ -164,16 +164,16 @@
   --chart-4: oklch(0.7495 0.1664 156.1);
   --chart-5: oklch(0.5439 0.238 311);
   --sidebar: var(--base-1000);
-  --sidebar-foreground: #e9e8e6;
+  --sidebar-foreground: #e9f1f5;
   --sidebar-primary: var(--primary-500);
-  --sidebar-primary-foreground: var(--color-white);
+  --sidebar-primary-foreground: var(--primary-1000);
   --sidebar-accent: var(--base-800);
   --sidebar-accent-foreground: var(--color-white);
   --sidebar-border: oklch(1 0 0 / 0.06);
   --sidebar-ring: var(--primary-500);
 
-  --primary-glow: 22 100% 60%;
-  --ember-glow: 0 0 18px oklch(0.68 0.21 38 / 0.55);
+  --primary-glow: 199 64% 52%;
+  --brand-glow: 0 0 18px rgb(61 143 181 / 0.35);
 }
 
 @theme inline {
@@ -290,14 +290,14 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-xs: 0.2rem;
-  --radius-sm: 0.3rem;
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.375rem;
   --radius-md: var(--radius);
-  --radius-lg: 0.65rem;
-  --radius-xl: 0.85rem;
-  --radius-2xl: 1rem;
-  --radius-3xl: 1.25rem;
-  --radius-4xl: 1.5rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.5rem;
+  --radius-4xl: 1.75rem;
 
   --animate-shimmer-slide: shimmer-slide var(--speed) ease-in-out infinite alternate;
   --animate-skeleton-shimmer: skeleton-shimmer 1500ms ease-in-out infinite;
@@ -471,30 +471,6 @@
       background-position: 0% 0%;
     }
   }
-
-  /* Flowing “molten” gradient + soft warm pulse for CTA badges (e.g. retail-deal) */
-  --animate-lava: lava 3.5s ease-in-out infinite;
-  @keyframes lava {
-    0%,
-    100% {
-      background-position: 0% 50%;
-      box-shadow:
-        0 0 0 0 rgb(244 63 94 / 0.12),
-        0 0 0 0 transparent;
-    }
-    25% {
-      background-position: 100% 0%;
-    }
-    50% {
-      background-position: 100% 100%;
-      box-shadow:
-        0 0 0 1px rgb(249 115 22 / 0.28),
-        0 0 14px 3px rgb(244 63 94 / 0.2);
-    }
-    75% {
-      background-position: 0% 100%;
-    }
-  }
 }
 
 /* Lince HUD utilities */
@@ -504,11 +480,11 @@
   letter-spacing: 0.2em;
   text-transform: uppercase;
 }
-@utility ember-glow {
-  box-shadow: var(--ember-glow);
+@utility brand-glow {
+  box-shadow: var(--brand-glow);
 }
-@utility ember-text-glow {
-  text-shadow: 0 0 24px oklch(0.68 0.21 38 / 0.45);
+@utility brand-text-glow {
+  text-shadow: 0 0 24px rgb(61 143 181 / 0.25);
 }
 
 .carousel-progress-ring {
@@ -525,7 +501,7 @@
   }
 
   *::selection {
-    @apply bg-primary/80 text-white;
+    @apply bg-primary text-primary-foreground;
   }
 
   * {
@@ -619,8 +595,8 @@
   }
 
   .lince-mark .lince-hunter-backlight {
-    filter: drop-shadow(0 0 5px var(--primary))
-      drop-shadow(0 0 14px color-mix(in srgb, var(--primary) 60%, transparent));
+    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--primary) 40%, transparent))
+      drop-shadow(0 0 12px color-mix(in srgb, var(--primary) 25%, transparent));
   }
 
   .lince-mark .lince-pulse-wave {

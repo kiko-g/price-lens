@@ -15,23 +15,23 @@ export function ChainQuickFilters({ perStore, className }: { perStore: PerStoreS
   if (perStore.length === 0) return null
 
   return (
-    <div className={cn("grid w-full grid-cols-3 gap-1.5 sm:gap-2", className)}>
+    <div className={cn("grid w-full gap-2", className)}>
       {perStore.map((store) => (
         <Link
           key={store.originId}
           href={`/products?origin=${store.originId}`}
-          className="bg-card/80 hover:bg-accent flex min-h-18 flex-col items-center justify-center gap-0.5 rounded-2xl px-1.5 py-2 text-center backdrop-blur-sm transition-colors sm:min-h-0 sm:px-2 sm:py-2.5"
+          className="bg-card hover:border-primary/50 hover:bg-accent flex min-h-17 items-center justify-between gap-3 rounded-xl border px-4 py-3 transition-colors"
         >
-          <SupermarketChainBadge originId={store.originId} variant="logo" className="h-4 w-auto" />
-          <div className="flex flex-col items-center">
-            <span className="text-xs leading-snug font-bold tabular-nums sm:text-sm">{formatCount(store.total)}</span>
-            <span className="text-muted-foreground text-[9px] sm:text-[10px]">{t("products")}</span>
+          <SupermarketChainBadge originId={store.originId} variant="logo" className="h-5 w-auto max-w-28" />
+          <div className="flex min-w-0 flex-col items-end text-right">
+            <span className="text-sm leading-snug font-bold tabular-nums">{formatCount(store.total)}</span>
+            <span className="text-muted-foreground text-xs">{t("products")}</span>
+            {store.onDiscount > 0 && (
+              <span className="text-success text-xs leading-tight font-semibold">
+                {t("onSale", { count: formatCount(store.onDiscount) })}
+              </span>
+            )}
           </div>
-          {store.onDiscount > 0 && (
-            <span className="text-success text-[9px] leading-tight font-semibold sm:text-[10px]">
-              {t("onSale", { count: formatCount(store.onDiscount) })}
-            </span>
-          )}
         </Link>
       ))}
     </div>

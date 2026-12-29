@@ -20,9 +20,9 @@ export function GuestHomeSkeleton() {
         <Skeleton className="h-4 w-40" variant="shimmer" />
         <Skeleton className="mt-1 h-3 w-56" variant="shimmer" />
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
-          <Skeleton className="h-[92px] rounded-none" variant="shimmer" />
-          <Skeleton className="h-[92px] rounded-none" variant="shimmer" />
-          <Skeleton className="col-span-2 h-[92px] rounded-none sm:col-span-1" variant="shimmer" />
+          <Skeleton className="h-[92px] rounded-xl" variant="shimmer" />
+          <Skeleton className="h-[92px] rounded-xl" variant="shimmer" />
+          <Skeleton className="col-span-2 h-[92px] rounded-xl sm:col-span-1" variant="shimmer" />
         </div>
       </div>
 
@@ -36,9 +36,9 @@ export function GuestHomeSkeleton() {
 
       <div className="mt-8">
         <Skeleton className="mb-3 h-4 w-36" variant="shimmer" />
-        <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+        <div className="grid gap-2">
           {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-[4.5rem] rounded-2xl" variant="shimmer" />
+            <Skeleton key={i} className="h-[76px] rounded-xl" variant="shimmer" />
           ))}
         </div>
       </div>

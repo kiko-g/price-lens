@@ -14,7 +14,7 @@ type StatProps = {
 }
 
 /**
- * Lince HUD stat card: small-caps eyebrow over a large tabular number, faceted corners, ember pulse line.
+ * Lince HUD stat card: small-caps eyebrow over a large tabular number and brand pulse line.
  * Server-safe (no client hooks) so it can sit inside Server Components.
  */
 export function Stat({ label, value, delta, href, spark, className }: StatProps) {
@@ -30,7 +30,7 @@ export function Stat({ label, value, delta, href, spark, className }: StatProps)
   )
 
   const classes = cn(
-    "border-border bg-card/80 relative flex min-h-[92px] flex-col border px-4 py-3.5 text-left backdrop-blur-sm",
+    "border-border bg-card relative flex min-h-[92px] flex-col rounded-xl border px-4 py-3.5 text-left",
     href && "hover:border-primary/50 hover:bg-card transition-colors",
     className,
   )

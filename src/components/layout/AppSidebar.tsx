@@ -145,7 +145,7 @@ function LivePulseCard() {
       <div className="eyebrow text-muted-foreground flex items-center gap-2">
         <span className="relative flex size-1.5">
           <span className="bg-primary absolute inline-flex size-full animate-ping rounded-full opacity-60 motion-reduce:hidden" />
-          <span className="bg-primary ember-glow relative inline-flex size-1.5 rounded-full" />
+          <span className="bg-primary brand-glow relative inline-flex size-1.5 rounded-full" />
         </span>
         {tSidebar("live")}
       </div>

@@ -18,7 +18,7 @@ export function MarkPreviewSurface({
         "bg-background text-foreground",
         theme === "navy"
           ? "[--background:#0b0f1a] [--foreground:#e8ebf2] [--primary:var(--primary-500)]"
-          : "[--background:#f6f3ee] [--foreground:#14181f] [--primary:var(--primary-600)]",
+          : "[--background:#fbfdff] [--foreground:#14181f] [--primary:var(--primary-600)]",
         className,
       )}
     >
