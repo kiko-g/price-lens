@@ -14,7 +14,7 @@ type StatProps = {
 }
 
 /**
- * Lince HUD stat card: small-caps eyebrow over a large tabular number and ember pulse line.
+ * Lince HUD stat card: small-caps eyebrow over a large tabular number and brand pulse line.
  * Server-safe (no client hooks) so it can sit inside Server Components.
  */
 export function Stat({ label, value, delta, href, spark, className }: StatProps) {

@@ -11,11 +11,11 @@ export async function renderBrandMark(
   const foreground = theme === "navy" ? "#e8ebf2" : "#14181f"
   const palette: Record<string, string> = {
     foreground,
-    background: theme === "navy" ? "#0b0f1a" : "#f6f3ee",
-    primary: theme === "navy" ? "#fe5a1b" : "#e83918",
-    "primary-200": "#ffcdad",
-    "primary-400": "#ff8551",
-    "primary-700": "#bb2819",
+    background: theme === "navy" ? "#0b0f1a" : "#fbfdff",
+    primary: theme === "navy" ? "#3d8fb5" : "#216d96",
+    "primary-200": "#c4e7f4",
+    "primary-400": "#6bb5d3",
+    "primary-700": "#195a7f",
     "base-700": "#303b53",
     "base-900": "#111726",
     "base-950": "#0b0f1a",

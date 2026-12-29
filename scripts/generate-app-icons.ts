@@ -36,11 +36,11 @@ async function main() {
     const size = Math.round(height * 0.38)
     const margin = Math.round(width * 0.08)
     const art = `<svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
-      <rect width="100%" height="100%" fill="#171717"/>
-      <g font-family="DejaVu Sans,sans-serif" fill="#f5f3ee">
+      <rect width="100%" height="100%" fill="#0b1c29"/>
+      <g font-family="DejaVu Sans,sans-serif" fill="#f1f7fa">
         <text x="${margin}" y="${height * 0.49}" font-size="${height * 0.2}" font-weight="bold">Lince</text>
         <text x="${margin}" y="${height * 0.65}" font-size="${height * 0.052}">Compara preços de supermercado.</text>
-        <text x="${margin}" y="${height * 0.74}" font-size="${height * 0.052}" fill="#ff996c">Descobre o que baixou.</text>
+        <text x="${margin}" y="${height * 0.74}" font-size="${height * 0.052}" fill="#6bb5d3">Descobre o que baixou.</text>
       </g></svg>`
     const logo = await sharp(Buffer.from(mark), { density: 576 }).resize(size).png().toBuffer()
     await sharp(Buffer.from(art))
